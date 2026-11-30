@@ -18,6 +18,8 @@ import { computeLearnedFactor } from './learned';
 import { rainCreditMm, rainExpectedSoon } from './rain';
 import { computeWeatherFactor, HEAT_SPIKE_MULTIPLIER } from './weather';
 
+/** Learned-factor drift (±5%) after which the explanation always mentions soil feedback. */
+export const LEARNED_VISIBLE_DELTA = 0.05;
 export const INTERVAL_MIN = 1;
 export const INTERVAL_MAX = 60;
 export const RECHECK_AFTER_DAYS = 2;
@@ -89,13 +91,17 @@ export function computeSchedule(input: ComputeScheduleInput): PlantSchedule {
     if (r) explanation.push(r);
   };
 
-  push(
-    deltaReason('learned', rawInterval, learnedFactor, (days, dir) =>
-      dir === 'sooner'
-        ? `Your soil checks say it dries out fast → ${days} sooner`
-        : `Your soil checks say it stays wet longer → ${days} later`,
-    ),
-  );
+  const learnedText = (amount: string, dir: 'sooner' | 'later') =>
+    dir === 'sooner'
+      ? `Your soil checks say it dries out fast → ${amount} sooner`
+      : `Your soil checks say it stays wet longer → ${amount} later`;
+  const learnedReason = deltaReason('learned', rawInterval, learnedFactor, learnedText);
+  if (learnedReason) push(learnedReason);
+  else if (Math.abs(learnedFactor - 1) >= LEARNED_VISIBLE_DELTA) {
+    // Too small to move the whole-day date yet, but the feedback still counts: say so.
+    const dir = learnedFactor < 1 ? 'sooner' : 'later';
+    push({ code: 'learned', effect: dir, text: learnedText('a little', dir) });
+  }
   push(
     deltaReason(
       weatherResult.et0Factor < 1 ? 'weather_hot_dry' : 'weather_cool_humid',

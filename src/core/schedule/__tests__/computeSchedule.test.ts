@@ -396,3 +396,55 @@ describe('computeSchedule — reminder type', () => {
     expect(reason(s, 'check_type')?.text).toBe('Drought-tolerant, so check the soil first');
   });
 });
+
+describe('learned explanation for short intervals', () => {
+  it('mentions soil feedback even when the whole-day date does not move', () => {
+    const { computeSchedule: cs } = jest.requireActual(
+      '../computeSchedule',
+    ) as typeof import('../computeSchedule');
+    const at = '2026-11-30T09:00:00.000Z';
+    const plant = {
+      id: 'p',
+      nickname: 'Basil',
+      species: { commonName: 'Basil', scientificName: 'Ocimum basilicum', source: 'ai' as const },
+      zoneId: 'z',
+      placement: {
+        setting: 'indoor' as const,
+        window: null,
+        sunHours: 'none' as const,
+        nearby: 'none' as const,
+        pot: null,
+      },
+      photoUris: [],
+      createdAt: at,
+      status: 'active' as const,
+    };
+    const s = cs({
+      plant,
+      profile: null,
+      events: [
+        { id: 'e', plantId: 'p', type: 'watered', soilReading: 'bone_dry', note: null, at, source: 'user' },
+      ],
+      weather: null,
+      now: new Date('2026-11-30T10:00:00.000Z'),
+      timezone: 'UTC',
+      lat: 0,
+    });
+    // Tropics → summer base 5 days; 5 × 0.8 = 4 → moves by a day.
+    expect(s.explanation.find((r) => r.code === 'learned')?.effect).toBe('sooner');
+    const s2 = cs({
+      plant,
+      profile: null,
+      events: [
+        { id: 'e', plantId: 'p', type: 'watered', soilReading: 'dry', note: null, at, source: 'user' },
+      ],
+      weather: null,
+      now: new Date('2026-11-30T10:00:00.000Z'),
+      timezone: 'UTC',
+      lat: 0,
+    });
+    // 5 × 0.92 = 4.6 → still 5 days, but the reason is shown.
+    expect(s2.intervalDays).toBe(5);
+    expect(s2.explanation.find((r) => r.code === 'learned')?.text).toMatch(/a little sooner/);
+  });
+});

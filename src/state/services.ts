@@ -4,6 +4,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { AIClient } from '@/ai';
+import { getAIClient } from '@/ai/fetch';
 import { createLocalRepo, type KVStorage, type SeedFn } from '@/data/localRepo';
 import type { Repo } from '@/data/repo';
 import { createWeatherService, type WeatherService } from '@/weather';
@@ -11,6 +13,8 @@ import { createWeatherService, type WeatherService } from '@/weather';
 export interface Services {
   repo: Repo;
   weather: WeatherService;
+  /** AI client for this device (falls back to the local mock when the server is unreachable). */
+  ai(deviceId: string): AIClient;
 }
 
 let services: Services | null = null;
@@ -30,6 +34,7 @@ function createDefaultServices(): Services {
   return {
     repo: createLocalRepo(storage, { seed: (now, settings) => requireSeed()(now, settings) }),
     weather: createWeatherService({ fetchImpl: (input, init) => fetch(input, init), storage }),
+    ai: getAIClient,
   };
 }
 
