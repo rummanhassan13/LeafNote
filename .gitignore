@@ -41,3 +41,14 @@ example
 # generated native folders
 /ios
 /android
+
+# env (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# tests
+coverage/
+playwright-report/
+test-results/
+e2e/.screens/
