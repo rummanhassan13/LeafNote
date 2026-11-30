@@ -36,12 +36,7 @@
       "description": "The right care for each plant, in its spot, in today’s weather."
     },
     "plugins": [
-      [
-        "expo-router",
-        {
-          "origin": "http://localhost:8081"
-        }
-      ],
+      "expo-router",
       [
         "expo-splash-screen",
         {
