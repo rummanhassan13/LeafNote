@@ -81,3 +81,30 @@ One line each: decision — reason.
 - Web uses the browser `fetch` (relative `/api/*`); native uses `expo/fetch` with `EXPO_PUBLIC_API_URL` or the Metro `hostUri` — `expo/fetch` streams `response.body` on native, browser fetch already does on web.
 - Mock chat is a rule-based intent engine over ChatContext (move, log, snooze, placement, regenerate, diagnose, due-today, fallback); questions never trigger actions and ambiguous plant names prompt "which one?" instead of guessing.
 - Diagnosis copy only cites logged events; with no events it says so explicitly — never invents history.
+
+## platform
+
+- Demo seed places each plant's last watering from its mock profile's interval for the current season (base × learned factor, neutral weather) instead of fixed dates — the dashboard shows Basil overdue, Goldie soggy (still-wet check yesterday), Rosie due tomorrow and the rest thriving in any season/hemisphere, tested across months, DST and a missing location.
+- Seed mirrors `computeDashboard`'s defaults (UTC, lat 45, north) when `settings.location` is null and builds the profile climate from `DEMO_LOCATION` with no weather — the seed's schedule always lines up with what the engine computes.
+- Rosie the rose is `outdoor_pot` (open corner of the balcony) — rain-exposed, so the storm scenario demonstrates rain credit/skip on the demo data.
+- Soil readings only on the most recent waterings, mostly neutral (`slightly_damp`) — every reading multiplies the learned factor, so a reading on each of ~25 basil waterings would clamp it to 0.5.
+- Shared `zonedTime(date, h, m, tz)` helper via `Intl` offsets (two-pass for DST) in `src/notifications/time.ts` — no date library; used by the planner and the seed.
+- Notifications split into a pure `planner.ts` + `os.ts`/`os.web.ts` platform modules re-exported by one `index.ts` — Metro picks the platform file; the hook and planner are shared; a compile-time test asserts API parity.
+- Reminders fire 30 min after the brief (after the brief, carrying the soil-reading actions); a missed morning slot today moves to 18:00 — an evening nudge only if the plant is still due (watering re-syncs and cancels it).
+- More than 3 plants due the same day → one grouped reminder — avoids a burst of notifications.
+- Future due dates are projected as nextWaterAt, then +intervalDays (assuming each reminder is acted on) — re-planned on every sync, so drift self-corrects.
+- Only warning/severe alerts get their own notification (info ones are mentioned in the brief); cold snaps fire at 18:00 the evening before — time to bring plants in.
+- Native sync cancels every scheduled notification whose `data.leafnote === 1` and reschedules the plan (DATE triggers, ids = plan ids) — simplest correct diff; plans are ≤48 items, under iOS's 64 cap.
+- Android reminder category has 3 buttons (Dry / Still wet / Snooze 1 day); iOS gets all 4 readings + snooze — Android shows at most three actions; the full picker is one tap away in the app.
+- Action buttons use `opensAppToForeground: true` — JS listeners don't run for background actions when the app is killed, and a lost soil reading is worse than opening the app.
+- In-app inbox is filled on both platforms (today's items whose time has passed, deduped by stable id, never re-added so `readAt` survives), independent of the notifications toggle — it's quiet, in-app; the toggle governs OS/browser notifications only.
+- Web browser notifications only for items that came due within the last 10 minutes (a timer re-syncs at the next planned time while the page is open), shown via the service-worker registration when present — no burst of stale morning items on open; Android Chrome requires `showNotification`.
+- `useNotificationSync` keys re-syncs on a fingerprint of plan inputs (+ hour bucket of the store clock), debounced 1.5 s, plus AppState → active — inbox writes don't change the key, so syncing never loops.
+- Photos: one `photos.ts` with a `Platform.OS === 'web'` branch (no `.web.ts`) — expo-file-system has web stubs, only native calls it; native copies the JPEG into `<documents>/photos/`, web inlines a data URI.
+- Camera denial throws `PhotoPermissionError` (cancel → `null`); library needs no permission — the UI can explain a denial instead of silently doing nothing.
+- Resize to 1024 px long edge via `ImageManipulator.manipulate().resize().renderAsync()` + `saveAsync({ JPEG, compress 0.7, base64 })`; images with unknown size (Android may report 0) are rendered once to measure.
+- Brand mark: a line-drawn sprout (stem, broad leaf with midrib, small leaf) growing from a ruled "note" line, paper on moss; all bitmaps generated from one SVG by `scripts/generate-icons.mjs` with Playwright Chromium — favicon drops the midrib and thickens strokes to stay legible at 48 px.
+- Android adaptive icon background colour set to moss (`#5B7553`) to match the generated background layer.
+- `+html.tsx` colours come from `palettes` in `src/ui/tokens.ts` (dark body/theme-color `#121A15`, not `#151A16`) — the HTML background matches the app's own dark paper with no seam.
+- Service worker registered on window load only when `process.env.NODE_ENV === 'production'` (baked in at render), opt-in in dev with `?sw=1`, `?sw=0` unregisters — dev/Metro never gets a caching SW; exports (incl. e2e against `expo serve`) do.
+- SW: navigations network-first → cached page → cached `/`; `/_expo/static`, `/assets` (fonts), `/icons` stale-while-revalidate (hashed); `/api/**` and all cross-origin requests untouched; install also precaches the bundles/fonts linked from `/` — the very first visit works offline. Runtime cache trimmed to 80 entries.
