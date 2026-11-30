@@ -76,6 +76,14 @@ export interface AppState {
   dismissAlert(id: Id): Promise<void>;
 
   persistRainCredits(events: CareEvent[]): Promise<void>;
+
+  /** Replace plant data with the demo seed; sets `fallbackLocation` if none is set yet. */
+  loadDemo(fallbackLocation?: Location): Promise<void>;
+  /** Wipe everything back to first run. */
+  resetAll(): Promise<void>;
+  exportData(): Promise<AppData>;
+  /** Import a previously exported JSON bundle (validated loosely). */
+  importData(raw: unknown): Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set, get) => {
@@ -216,6 +224,34 @@ export const useAppStore = create<AppState>((set, get) => {
     async dismissAlert(id) {
       await repo().dismissAlert(id);
       await sync();
+    },
+
+    async loadDemo(fallbackLocation) {
+      await repo().loadDemo();
+      const settings = (await repo().snapshot()).settings;
+      if (!settings.location && fallbackLocation) await repo().updateSettings({ location: fallbackLocation });
+      await repo().updateSettings({ onboarded: true });
+      await sync();
+      await get().refreshWeather();
+    },
+
+    async resetAll() {
+      await repo().reset();
+      set({ weather: null });
+      await sync();
+    },
+
+    async exportData() {
+      return repo().exportAll();
+    },
+
+    async importData(raw) {
+      if (!raw || typeof raw !== 'object' || !Array.isArray((raw as AppData).plants)) {
+        throw new Error('That file doesn’t look like a Leafnote export.');
+      }
+      await repo().importAll(raw as AppData);
+      await sync();
+      await get().refreshWeather();
     },
 
     async persistRainCredits(events) {
