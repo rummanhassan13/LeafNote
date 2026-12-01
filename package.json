@@ -10,6 +10,7 @@
     "@expo-google-fonts/inter": "^0.4.2",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "ai": "^7.0.186",
     "expo": "~58.1.0",
@@ -44,6 +45,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.63.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
