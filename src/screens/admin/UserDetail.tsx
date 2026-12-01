@@ -89,7 +89,7 @@ export function UserDetail({ id }: { id: string }) {
     else
       setConfirm({
         title: `Turn AI off for ${name}?`,
-        body: 'Identify, care plans, briefs and chat will fall back to Leafnote’s built-in rules for this account until you turn it back on. Their plants and notes are untouched.',
+        body: 'Identify, care plans, briefs and chat will fall back to Pattay’s built-in rules for this account until you turn it back on. Their plants and notes are untouched.',
         confirmLabel: 'Turn AI off',
         danger: true,
         run,

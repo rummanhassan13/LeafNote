@@ -1,5 +1,5 @@
 /**
- * Leafnote's tab bar: paper background, hairline top border, line icon + label,
+ * Pattay's tab bar: paper background, hairline top border, line icon + label,
  * moss for the active tab (with a short rule above it — never colour alone).
  * On wide web/tablet layouts it becomes a quiet left rail with the wordmark.
  */
@@ -102,7 +102,7 @@ export function LeafTabBar({
         <View style={styles.brand}>
           <BrandMark color={colors.moss} />
           <Text variant="heading" style={styles.wordmark}>
-            Leafnote
+            Pattay
           </Text>
         </View>
       ) : null}

@@ -1,5 +1,5 @@
 /**
- * Leafnote design system. Screens import everything from `@/ui`.
+ * Pattay design system. Screens import everything from `@/ui`.
  *
  * Root layout must wrap the app in:
  *   <GestureHandlerRootView style={{ flex: 1 }}>      (optional for src/ui; harmless)

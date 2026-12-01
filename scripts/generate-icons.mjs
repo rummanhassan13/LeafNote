@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerates every Leafnote brand bitmap from one SVG mark: a sprout (stem,
+ * Regenerates every Pattay brand bitmap from one SVG mark: a sprout (stem,
  * a broad leaf and a small one) growing from a ruled "note" line, drawn in
  * paper on moss. Renders with Playwright's Chromium (already installed for the
  * e2e tests; this script never downloads a browser).

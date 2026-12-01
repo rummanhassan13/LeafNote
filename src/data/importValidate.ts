@@ -1,5 +1,5 @@
 /**
- * Validation for imported Leafnote exports.
+ * Validation for imported Pattay exports.
  *
  * Core records (zones, plants, profiles, care events) must be well-formed and
  * linked, otherwise the whole import is refused: a single plant without a
@@ -179,7 +179,7 @@ const SETTING_FIELDS: { [K in keyof Settings]?: z.ZodType<Settings[K]> } = {
 
 export class ImportError extends Error {
   constructor(detail?: string) {
-    super(`That file doesn’t look like a Leafnote export${detail ? ` (${detail})` : ''}.`);
+    super(`That file doesn’t look like a Pattay export${detail ? ` (${detail})` : ''}.`);
     this.name = 'ImportError';
   }
 }

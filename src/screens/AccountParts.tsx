@@ -55,7 +55,7 @@ export function AuthScaffold({
 }) {
   return (
     <Screen
-      eyebrow="Leafnote"
+      eyebrow="Pattay"
       title={title}
       titleSize="title"
       subtitle={subtitle}
@@ -79,8 +79,8 @@ export function AuthScaffold({
 /** Shown on an auth route when the build has no Supabase configuration. */
 export function AccountsUnavailable() {
   return (
-    <AuthScaffold title="Accounts are off" subtitle="This copy of Leafnote keeps everything on your device.">
-      <Button label="Back to Leafnote" onPress={() => router.replace('/')} testID="auth-unavailable" />
+    <AuthScaffold title="Accounts are off" subtitle="This copy of Pattay keeps everything on your device.">
+      <Button label="Back to Pattay" onPress={() => router.replace('/')} testID="auth-unavailable" />
     </AuthScaffold>
   );
 }
@@ -376,7 +376,7 @@ export function AccountSection() {
         visible={sheet === 'name'}
         onClose={close}
         title="Your name"
-        subtitle="How Leafnote addresses you."
+        subtitle="How Pattay addresses you."
       >
         <View style={styles.sheetBody}>
           <TextField

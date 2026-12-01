@@ -1,4 +1,4 @@
--- Leafnote: app-wide settings editable from the admin dashboard (AI provider, model, encrypted API keys).
+-- Pattay: app-wide settings editable from the admin dashboard (AI provider, model, encrypted API keys).
 --
 -- Run after 0001_init.sql (safe to run again).
 -- Security model:

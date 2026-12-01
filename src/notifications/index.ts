@@ -1,5 +1,5 @@
 /**
- * Leafnote notifications.
+ * Pattay notifications.
  *
  * Root layout wiring:
  *   useEffect(() => { void configureNotifications(); }, []);

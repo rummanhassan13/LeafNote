@@ -1,4 +1,4 @@
-# Leafnote: build plan
+# Pattay: build plan
 
 Promise: _the right care for each plant, in its spot, in today's weather._
 

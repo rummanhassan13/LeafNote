@@ -119,7 +119,7 @@ let chain: Promise<unknown> = Promise.resolve();
 
 /**
  * Writes today's due items to the in-app inbox, then replaces every scheduled
- * Leafnote notification with the current plan (when enabled and permitted).
+ * Pattay notification with the current plan (when enabled and permitted).
  * Calls are serialised.
  */
 export function syncNotifications(
@@ -136,7 +136,7 @@ async function doSync(data: AppData, now: Date, weather: WeatherSnapshot | null)
   const inbox = planInbox({ data, now, weather });
   if (inbox.length) await getServices().repo.addInbox(inbox);
 
-  await cancelLeafnoteNotifications();
+  await cancelPattayNotifications();
   if (!data.settings.notificationsEnabled) return { scheduled: 0, inboxAdded: inbox.length };
   const perm = await Notifications.getPermissionsAsync();
   if (!isAllowed(perm)) return { scheduled: 0, inboxAdded: inbox.length };
@@ -167,7 +167,7 @@ async function schedule(n: PlannedNotification): Promise<void> {
   });
 }
 
-async function cancelLeafnoteNotifications(): Promise<void> {
+async function cancelPattayNotifications(): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
     scheduled
@@ -179,7 +179,7 @@ async function cancelLeafnoteNotifications(): Promise<void> {
 const handled = new Set<string>();
 
 /**
- * Routes taps on Leafnote notifications (including the one that cold-started
+ * Routes taps on Pattay notifications (including the one that cold-started
  * the app) to `handlers`. Mount once, near the root.
  */
 export function useNotificationResponses(handlers: NotificationResponseHandlers): void {

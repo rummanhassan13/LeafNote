@@ -102,7 +102,7 @@ export default function TodayScreen() {
         <EmptyState
           illustration="plants"
           title="Your windowsill is waiting."
-          body="Add a plant and Leafnote will work out when it needs water, in its spot, in your weather."
+          body="Add a plant and Pattay will work out when it needs water, in its spot, in your weather."
           action={{ label: 'Add your first plant', icon: 'plus', onPress: () => router.push('/add') }}
           secondaryAction={{
             label: loadingDemo ? 'Planting…' : 'Explore with demo plants',

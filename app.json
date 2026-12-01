@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Leafnote",
-    "slug": "leafnote",
+    "name": "Pattay",
+    "slug": "pattay",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "leafnote",
+    "scheme": "pattay",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.leafnote",
+      "bundleIdentifier": "app.pattay",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Leafnote uses your photos to identify plants.",
-        "NSCameraUsageDescription": "Leafnote uses the camera to photograph your plants.",
-        "NSLocationWhenInUseUsageDescription": "Leafnote uses your approximate location once to fetch local weather."
+        "NSPhotoLibraryUsageDescription": "Pattay uses your photos to identify plants.",
+        "NSCameraUsageDescription": "Pattay uses the camera to photograph your plants.",
+        "NSLocationWhenInUseUsageDescription": "Pattay uses your approximate location once to fetch local weather."
       }
     },
     "android": {
@@ -24,16 +24,16 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.leafnote"
+      "package": "app.pattay"
     },
     "web": {
       "output": "server",
       "favicon": "./assets/images/favicon.png",
-      "name": "Leafnote",
-      "shortName": "Leafnote",
+      "name": "Pattay",
+      "shortName": "Pattay",
       "themeColor": "#5B7553",
       "backgroundColor": "#F5F3EC",
-      "description": "The right care for each plant, in its spot, in today’s weather."
+      "description": "Pattay is a plant care assistant that waters on your plants' real schedule: the right care for each plant, in its spot, in today's weather."
     },
     "plugins": [
       "expo-router",
@@ -57,14 +57,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Leafnote uses your photos to identify plants.",
-          "cameraPermission": "Leafnote uses the camera to photograph your plants."
+          "photosPermission": "Pattay uses your photos to identify plants.",
+          "cameraPermission": "Pattay uses the camera to photograph your plants."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Leafnote uses your approximate location once to fetch local weather."
+          "locationWhenInUsePermission": "Pattay uses your approximate location once to fetch local weather."
         }
       ],
       "expo-font"

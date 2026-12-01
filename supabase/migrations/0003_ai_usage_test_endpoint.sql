@@ -1,4 +1,4 @@
--- Leafnote: allow ai_usage rows for the admin dashboard's "Test connection" (endpoint = 'test').
+-- Pattay: allow ai_usage rows for the admin dashboard's "Test connection" (endpoint = 'test').
 --
 -- Run after 0001_init.sql (safe to run again). Without it, test calls still work; only their usage row
 -- is rejected by the check constraint (the server logs that and carries on).

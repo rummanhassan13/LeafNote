@@ -5,8 +5,8 @@ test('manifest.json is valid and its icons load', async ({ request }) => {
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
   expect(manifest).toMatchObject({
-    name: 'Leafnote',
-    short_name: 'Leafnote',
+    name: 'Pattay',
+    short_name: 'Pattay',
     start_url: '/',
     display: 'standalone',
   });

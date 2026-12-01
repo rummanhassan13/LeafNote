@@ -85,7 +85,7 @@ export function AiConfigLine({ ai }: { ai: AdminStats['ai'] }) {
               AI is running on the mock
             </Text>
             <Text variant="bodySmall" tone="muted">
-              No provider key is set, so identify, care plans, briefs and chat use Leafnote’s built-in rules.
+              No provider key is set, so identify, care plans, briefs and chat use Pattay’s built-in rules.
               Choose a provider and paste its API key in AI settings (or set AI_PROVIDER and its key in the
               server environment) to use a real model. Allowances still apply once it’s on (
               {compact(ai.defaultMonthlyTokens)} tokens a month by default, {SERVER_ENV.defaultMonthlyTokens}

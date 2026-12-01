@@ -1,5 +1,5 @@
 /**
- * Leafnote shared domain contracts.
+ * Pattay shared domain contracts.
  *
  * This file is the single source of truth for data shapes shared between the
  * care engine, AI services, weather, data layer, notifications and UI.

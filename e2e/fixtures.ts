@@ -1,5 +1,5 @@
 /**
- * Shared Playwright fixtures for the Leafnote smoke suite.
+ * Shared Playwright fixtures for the Pattay smoke suite.
  *
  * - Open-Meteo (forecast + geocoding) is stubbed with the real recordings in
  *   `src/weather/__fixtures__/` — the live API is rate-limited from CI IPs.

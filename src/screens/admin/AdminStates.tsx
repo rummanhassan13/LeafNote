@@ -52,7 +52,7 @@ export function AdminNotConfigured({ where }: { where: 'client' | 'server' }) {
         <Text variant="title">Accounts aren’t switched on yet.</Text>
         <Text variant="body" tone="muted" style={styles.para}>
           {where === 'client'
-            ? 'The admin area needs Leafnote accounts, which run on Supabase. Add the project’s URL and publishable key to the app’s environment, give the server its secret key and the admin emails, then rebuild. Until then Leafnote stays local-only, with every note kept on the device.'
+            ? 'The admin area needs Pattay accounts, which run on Supabase. Add the project’s URL and publishable key to the app’s environment, give the server its secret key and the admin emails, then rebuild. Until then Pattay stays local-only, with every note kept on the device.'
             : 'This app has accounts, but the server can’t reach Supabase. Add the project’s URL and secret key to the server environment (and the admin emails), then redeploy.'}
         </Text>
         <Divider spacing={spacing.xs} />

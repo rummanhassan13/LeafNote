@@ -58,7 +58,7 @@ export function getModel(config: AIConfig): LanguageModel {
     case 'openai':
       return createOpenAI({ apiKey })(config.model);
     case 'openrouter':
-      return createOpenRouter({ apiKey, appName: 'Leafnote' }).chat(config.model);
+      return createOpenRouter({ apiKey, appName: 'Pattay' }).chat(config.model);
     default:
       throw new Error('The mock provider has no language model.');
   }

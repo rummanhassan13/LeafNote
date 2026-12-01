@@ -1,8 +1,8 @@
-# Leafnote
+# Pattay
 
 _The right care for each plant, in its spot, in today's weather._
 
-Leafnote is a plant-care app for iOS, Android and the web (installable as a PWA). It works out when each plant
+Pattay is a plant-care app for iOS, Android and the web (installable as a PWA). It works out when each plant
 needs water from what the plant is, where it sits and what the weather is doing, then learns from what you tell
 it about the soil. It runs with zero configuration: data stays on the device, the AI uses a built-in mock until
 you add a key, and live weather comes from Open-Meteo with no key at all.
@@ -79,7 +79,7 @@ the QR code with Expo Go on a phone.
 - **AI:** with no `.env`, every AI feature uses the built-in mock (Settings → AI shows which provider is active
   and why). Add a key to use a real model; see [Environment variables](#environment-variables).
 
-**Expo Go or a development build?** Expo Go is fine for everything in Leafnote today. The app only schedules
+**Expo Go or a development build?** Expo Go is fine for everything in Pattay today. The app only schedules
 _local_ notifications; the Expo docs state that local notifications remain available in Expo Go, while remote
 push notifications are unavailable in Expo Go on Android since SDK 53. App config such as the notification
 colour, Android channels and the app icon only applies in a build of your own, so use a development build when
@@ -153,7 +153,7 @@ The app is complete without any of these. Each line says what is a placeholder t
 | Expo project id, bundle ids | No `extra.eas.projectId` or `owner` in `app.json`; bundle id / package are `app.leafnote` (placeholder) | Change `ios.bundleIdentifier` and `android.package` to ids you own, then run `eas init` to create the project and write its id into `app.json`.                                                                                                                                                                                      |
 | Expo push (native)          | Phase 2. Notifications are scheduled locally on the device                                              | Needs the project id above, push credentials (APNs key, FCM V1 service account) and a server that sends through the Expo Push API on a schedule. See [docs/PHASE2.md](docs/PHASE2.md) §3.                                                                                                                                            |
 | Web push                    | Phase 2. Web uses an in-app inbox plus a browser notification while the page is open                    | VAPID keys, a push subscription stored per user and a `push` handler in `public/sw.js`. See [docs/PHASE2.md](docs/PHASE2.md) §3.                                                                                                                                                                                                     |
-| Weather                     | Live [Open-Meteo](https://open-meteo.com) forecast and geocoding, no key                                | Nothing to configure. The free API is for non-commercial use (under 10,000 calls/day, 5,000/hour, 600/minute) and is CC BY 4.0, so a commercial launch needs a paid plan and an attribution line in the app. Leafnote caches each rounded location for 3 hours, and on failure serves the stale cache or a neutral offline estimate. |
+| Weather                     | Live [Open-Meteo](https://open-meteo.com) forecast and geocoding, no key                                | Nothing to configure. The free API is for non-commercial use (under 10,000 calls/day, 5,000/hour, 600/minute) and is CC BY 4.0, so a commercial launch needs a paid plan and an attribution line in the app. Pattay caches each rounded location for 3 hours, and on failure serves the stale cache or a neutral offline estimate. |
 
 ### Connecting a real AI provider locally
 
@@ -247,7 +247,7 @@ Alert ids are deterministic (`type:zone:date`), so recomputing never duplicates 
 ### Privacy
 
 - Locations are stored rounded to one decimal (about 11 km). "Use my location once" rounds before storing.
-- Leafnote's own server never receives coordinates: AI requests carry the city label and a weather summary only,
+- Pattay's own server never receives coordinates: AI requests carry the city label and a weather summary only,
   and the request schemas strip unknown fields such as `lat`/`lon`. Rounded coordinates go only to Open-Meteo,
   straight from the device.
 - Photos are sent to the AI only for identification. Everything else stays on the device; Settings can export
@@ -303,7 +303,7 @@ during e2e so every run hits the fresh build.
 
 ## Accounts with Supabase
 
-Accounts are optional. With no Supabase variables Leafnote stays local-only (no sign-in, data on the device).
+Accounts are optional. With no Supabase variables Pattay stays local-only (no sign-in, data on the device).
 With them, people create an account, their plants sync to Postgres across devices, AI calls are tied to the
 account (on/off and a monthly token allowance per user), and admins get a dashboard at `/admin`.
 

@@ -6,7 +6,7 @@ import { useTheme } from './theme';
 import { svgA11y } from './svgA11y';
 
 /**
- * Leafnote line icons. Drawn on a 24×24 grid with round caps/joins and a
+ * Pattay line icons. Drawn on a 24×24 grid with round caps/joins and a
  * ~1.5px optical stroke at every size. No icon font, no emoji.
  */
 

@@ -95,7 +95,7 @@ it('requests permission', async () => {
   await expect(requestNotificationPermission()).resolves.toBe(true);
 });
 
-it('replaces earlier Leafnote notifications with the plan, leaving others alone', async () => {
+it('replaces earlier Pattay notifications with the plan, leaving others alone', async () => {
   mocked.__scheduled.push(
     {
       identifier: 'old',

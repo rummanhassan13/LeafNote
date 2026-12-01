@@ -125,7 +125,7 @@ export default function OnboardingScreen() {
             </View>
             <View style={[styles.welcomeText, wideWelcome && styles.welcomeTextWide]}>
               <Text variant="overline" tone="moss">
-                Leafnote
+                Pattay
               </Text>
               <Text variant="display" style={[styles.promise, wideWelcome && styles.promiseWide]}>
                 The right care for each plant, in its spot, in today’s weather.

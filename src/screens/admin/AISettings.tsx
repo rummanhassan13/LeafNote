@@ -283,7 +283,7 @@ function Effective({ data }: { data: AISettings }) {
   const e = data.effective;
   const title = e.mock ? 'Mock' : labelOf(data, e.provider);
   const detail = e.mock
-    ? (e.reason ?? 'Leafnote’s built-in rules answer instead of a model.')
+    ? (e.reason ?? 'Pattay’s built-in rules answer instead of a model.')
     : [
         e.modelSource === 'default'
           ? 'default model'
@@ -492,7 +492,7 @@ function ProviderModel({
       ) : (
         <Text variant="bodySmall" tone="muted">
           {target === 'mock'
-            ? 'The mock answers with Leafnote’s built-in rules: no model, no key, no cost.'
+            ? 'The mock answers with Pattay’s built-in rules: no model, no key, no cost.'
             : 'No provider is set in the environment either, so the mock answers.'}
         </Text>
       )}

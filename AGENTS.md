@@ -1,6 +1,6 @@
-# Leafnote: notes for coding agents
+# Pattay: notes for coding agents
 
-Leafnote is an Expo SDK 58 app (Expo Router, React Native 0.88, React 19.3, TypeScript strict) for iOS, Android
+Pattay is an Expo SDK 58 app (Expo Router, React Native 0.88, React 19.3, TypeScript strict) for iOS, Android
 and web/PWA. Promise: _the right care for each plant, in its spot, in today's weather._ Read `README.md` for
 the product and architecture, `docs/DECISIONS.md` before changing behaviour (most "why is it like this?"
 answers are there), and `docs/PHASE2.md` before anything involving accounts, sync or push.
@@ -69,7 +69,7 @@ Import alias: `@/*` → `src/*`, `@/assets/*` → `assets/*`.
   features need a mock path and must work with zero configuration.
 - **Assistant proposes, client applies:** chat tools return proposed actions; the server validates ids against
   the request's context; the client applies them through the store with a receipt and Undo.
-- **Privacy:** never send coordinates to Leafnote's server. Locations are rounded to 1 decimal (~11 km) before
+- **Privacy:** never send coordinates to Pattay's server. Locations are rounded to 1 decimal (~11 km) before
   storage; AI requests carry the city label and a weather summary. API keys are server-only: never put them in
   an `EXPO_PUBLIC_*` variable.
 - **Determinism:** pass `now` explicitly. Screens read the store `clock`, not `new Date()` in render (React

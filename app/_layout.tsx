@@ -142,7 +142,7 @@ function LoadError() {
     <View style={[styles.error, { backgroundColor: colors.paper }]}>
       <Text variant="title">Something got tangled.</Text>
       <Text variant="body" tone="muted">
-        Leafnote couldn’t open your notes{error ? ` (${error})` : ''}. Your data is still on this device.
+        Pattay couldn’t open your notes{error ? ` (${error})` : ''}. Your data is still on this device.
       </Text>
       <Button
         label="Try again"

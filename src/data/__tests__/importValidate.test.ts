@@ -39,12 +39,12 @@ describe('parseImport', () => {
     ['an unknown schema version', { ...exported(), schemaVersion: 7 }],
   ])('refuses %s', (_label, raw) => {
     expect(() => parseImport(raw, mine)).toThrow(ImportError);
-    expect(() => parseImport(raw, mine)).toThrow(/doesn’t look like a Leafnote export/);
+    expect(() => parseImport(raw, mine)).toThrow(/doesn’t look like a Pattay export/);
   });
 
   it('refuses a plant without a placement (used to brick the app on every launch)', () => {
     expect(() => parseImport({ plants: [{ id: 'x', nickname: 'X' }] }, mine)).toThrow(
-      'That file doesn’t look like a Leafnote export (plant 1 is incomplete).',
+      'That file doesn’t look like a Pattay export (plant 1 is incomplete).',
     );
   });
 

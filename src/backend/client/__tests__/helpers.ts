@@ -1,5 +1,5 @@
 /**
- * In-memory fake of the Supabase client slice Leafnote uses (`SupabaseLike`): tables with row level
+ * In-memory fake of the Supabase client slice Pattay uses (`SupabaseLike`): tables with row level
  * security by `user_id`, email/password auth, and a storage bucket. Never touches the network.
  */
 import type { MeResponse } from '../../contract';

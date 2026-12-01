@@ -1,5 +1,5 @@
 /**
- * The slice of the Supabase JS client that Leafnote uses. The sync engine and the auth store depend on
+ * The slice of the Supabase JS client that Pattay uses. The sync engine and the auth store depend on
  * this interface (not on `SupabaseClient`'s deep generics) so tests can pass a small in-memory fake.
  */
 

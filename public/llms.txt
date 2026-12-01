@@ -1,0 +1,10 @@
+# Pattay
+
+> Pattay is a free AI plant care app for the web, iOS and Android: the right care for each plant, in its spot,
+> in today's weather.
+
+- Add a plant with a photo; Pattay identifies it and builds a care plan for its exact spot (light, pot, room).
+- A morning brief says which plants need water or a soil check today, and why.
+- Weather alerts (heatwave, heavy rain, strong wind, cold snap, dry air, high UV) weighted by where each plant lives.
+- "How was the soil?" feedback tunes each plant's watering schedule.
+- An assistant that can act: "I moved the monstera to the bedroom", "Watered all balcony plants".

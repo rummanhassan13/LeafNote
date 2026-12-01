@@ -132,7 +132,7 @@ One line each: decision — reason.
 ## lead (integration)
 
 - Native API base URL falls back to the expo-router `origin` plugin value (`extra.router.origin`) after `EXPO_PUBLIC_API_URL` and the dev host — so either setting connects release builds.
-- LICENSE replaced with MIT for "the Leafnote authors" — the template's file named Expo as copyright holder.
+- LICENSE replaced with MIT for "the Pattay authors" — the template's file named Expo as copyright holder.
 - Learned-factor explanation is shown whenever soil feedback moved the factor ≥5%, even if the whole-day date didn't move — DoD requires visible feedback on short intervals.
 - React Native a11y props on react-native-svg are mapped to ARIA on web (`src/ui/svgA11y.ts`) — RN-only props leaked to the DOM and logged React errors.
 

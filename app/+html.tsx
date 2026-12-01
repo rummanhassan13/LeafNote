@@ -1,3 +1,4 @@
+import { SITE, siteUrl, structuredData } from '@/seo';
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
@@ -37,6 +38,7 @@ body { background-color: ${LIGHT.paper}; color: ${LIGHT.ink}; }
 }`;
 
 export default function Root({ children }: PropsWithChildren) {
+  const origin = siteUrl();
   const { headNodes, bodyNodes, htmlAttributes, bodyAttributes } = useServerDocumentContext();
 
   return (
@@ -48,7 +50,28 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
-        <meta name="description" content="The right care for each plant, in its spot, in today's weather." />
+        <title>{SITE.title}</title>
+        <meta name="description" content={SITE.description} />
+        <meta name="keywords" content={SITE.keywords.join(', ')} />
+        <meta name="application-name" content={SITE.name} />
+        <meta name="robots" content="index, follow" />
+        {origin ? <link rel="canonical" href={`${origin}/`} /> : null}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={SITE.name} />
+        <meta property="og:title" content={SITE.title} />
+        <meta property="og:description" content={SITE.description} />
+        <meta property="og:image" content={`${origin}${SITE.ogImage}`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        {origin ? <meta property="og:url" content={`${origin}/`} /> : null}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={SITE.title} />
+        <meta name="twitter:description" content={SITE.description} />
+        <meta name="twitter:image" content={`${origin}${SITE.ogImage}`} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(origin)) }}
+        />
 
         {/* PWA */}
         <link rel="manifest" href="/manifest.json" />
@@ -57,7 +80,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="color-scheme" content="light dark" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Leafnote" />
+        <meta name="apple-mobile-web-app-title" content="Pattay" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 

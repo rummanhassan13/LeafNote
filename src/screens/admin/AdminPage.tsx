@@ -19,7 +19,7 @@ function leave(fallback: Href) {
   else router.replace(fallback);
 }
 
-/** Quiet text link with a chevron, used for "Leafnote" / "Overview" breadcrumbs. */
+/** Quiet text link with a chevron, used for "Pattay" / "Overview" breadcrumbs. */
 export function BackLink({ label, fallback, testID }: { label: string; fallback: Href; testID?: string }) {
   const { colors } = useTheme();
   return (
@@ -58,7 +58,7 @@ export function AdminPage({
   title,
   subtitle,
   right,
-  back = { label: 'Leafnote', fallback: '/settings' },
+  back = { label: 'Pattay', fallback: '/settings' },
   narrow = false,
   demo = false,
   children,

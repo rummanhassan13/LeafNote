@@ -2,7 +2,7 @@
 
 _Phase 1 prototype complete — 2026-12-01._
 
-Leafnote runs end to end with zero keys: local-first data, Open-Meteo weather with offline fallbacks, and a
+Pattay runs end to end with zero keys: local-first data, Open-Meteo weather with offline fallbacks, and a
 realistic mock AI behind the same API routes a real provider uses. Add a key in `.env` and the same flows use
 Google, Anthropic or OpenAI.
 

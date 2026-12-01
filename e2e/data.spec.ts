@@ -49,7 +49,7 @@ test('export → reset → import restores plants, history and settings', async 
     page.getByTestId('import-data').click(),
   ]);
   await chooser.setFiles(file);
-  await expect(page.getByText('Imported your Leafnote data')).toBeVisible();
+  await expect(page.getByText('Imported your Pattay data')).toBeVisible();
 
   await openTab(page, 'plants');
   for (const id of Object.values(DEMO)) await expect(page.getByTestId(`plant-card-${id}`)).toBeVisible();
@@ -61,11 +61,11 @@ test('export → reset → import restores plants, history and settings', async 
 });
 
 for (const [label, body, message] of [
-  ['not an export', '{"hello":"world"}', 'That file doesn’t look like a Leafnote export.'],
+  ['not an export', '{"hello":"world"}', 'That file doesn’t look like a Pattay export.'],
   [
     'a plant without a placement',
     '{"plants":[{"id":"x","nickname":"X"}]}',
-    'That file doesn’t look like a Leafnote export (plant 1 is incomplete).',
+    'That file doesn’t look like a Pattay export (plant 1 is incomplete).',
   ],
   ['not JSON', 'plants: yes', 'That file isn’t valid JSON.'],
 ] as const) {

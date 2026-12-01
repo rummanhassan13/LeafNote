@@ -1,5 +1,5 @@
 /**
- * Pure mappers between Leafnote's domain objects (src/core/types.ts) and Postgres rows
+ * Pure mappers between Pattay's domain objects (src/core/types.ts) and Postgres rows
  * (src/backend/contract.ts), plus the stable hashing the sync engine uses to detect changes.
  *
  * Remote ids are namespaced per user (`<userId>:<localId>`): `id` is a global primary key, and local ids

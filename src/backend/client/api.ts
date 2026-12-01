@@ -1,5 +1,5 @@
 /**
- * Account endpoints on Leafnote's own API: `GET /api/me` and `DELETE /api/account`. Every call sends the
+ * Account endpoints on Pattay's own API: `GET /api/me` and `DELETE /api/account`. Every call sends the
  * Supabase access token and never throws: failures come back as `{ ok: false, code }`.
  */
 import {

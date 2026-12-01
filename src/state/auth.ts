@@ -80,7 +80,7 @@ export function authErrorMessage(error: SbError | null | undefined): string {
     return 'Too many tries. Wait a minute, then try again.';
   if (code === 'signup_disabled') return 'New accounts are closed right now.';
   if (error?.status === 0 || /fetch|network|load failed/i.test(msg))
-    return 'Can’t reach Leafnote right now. Check your connection and try again.';
+    return 'Can’t reach Pattay right now. Check your connection and try again.';
   return msg || 'Something went wrong. Please try again.';
 }
 
@@ -321,7 +321,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           ok: false,
           error:
             res.code === 'network'
-              ? 'Can’t reach Leafnote right now. Check your connection and try again.'
+              ? 'Can’t reach Pattay right now. Check your connection and try again.'
               : res.code === 'not_configured'
                 ? 'Account deletion isn’t available on this server yet.'
                 : 'Your account couldn’t be deleted. Please try again.',

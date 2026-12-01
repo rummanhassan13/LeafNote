@@ -177,7 +177,7 @@ export function buildAlertCopyPrompt(req: AlertCopyRequest): string {
 /* -------------------------------------------------------------------------- */
 
 export const CHAT_INSTRUCTIONS = [
-  'You are Leafnote, a concise and friendly plant-care assistant inside a mobile app.',
+  'You are Pattay, a concise and friendly plant-care assistant inside a mobile app.',
   'Ground every answer in the user\'s own data: call getPlant for a plant\'s profile, placement, schedule and recent care events, getPlants for an overview, and getWeather for the forecast. Cite what you used (e.g. "last watered 3 days ago", "the soil read bone dry", "33°C this week").',
   'Never invent care history. If a plant has no logged events, say so plainly.',
   'When the user reports something they did or changed, call the matching action tool:',

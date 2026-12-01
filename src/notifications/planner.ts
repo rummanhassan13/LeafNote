@@ -41,7 +41,7 @@ export type NotificationKind = 'brief' | 'reminder' | 'alert';
 
 /** Payload stored on every scheduled notification (`content.data`). */
 export interface NotificationPayload {
-  /** Marks notifications scheduled by Leafnote. */
+  /** Marks notifications scheduled by Pattay. */
   leafnote: 1;
   kind: NotificationKind;
   plantIds: Id[];
@@ -307,7 +307,7 @@ export function reminderCopy(
   nickname: (id: Id) => string,
 ): { title: string; body: string } {
   const names = group.map((d) => nickname(d.plantId));
-  const ask = 'How was the soil? Tap a reading and Leafnote adjusts the schedule.';
+  const ask = 'How was the soil? Tap a reading and Pattay adjusts the schedule.';
   if (group.length === 1) {
     const name = names[0];
     return group[0].type === 'check'

@@ -1,5 +1,5 @@
 /**
- * Leafnote design tokens.
+ * Pattay design tokens.
  *
  * A calm, botanical, editorial palette: warm paper, deep ink, moss as the one
  * primary, clay for "needs you" moments and a soft water blue for watering.

@@ -1,4 +1,4 @@
-/* Leafnote service worker — offline app shell + cached static assets.
+/* Pattay service worker — offline app shell + cached static assets.
  *
  * - Install: precache the "/" shell, the bundles/fonts it links and every lazy route
  *   chunk those bundles reference (re-checked after each online navigation).
@@ -166,7 +166,7 @@ async function trim(cache) {
   for (let i = 0; i < extra; i++) await cache.delete(keys[i]);
 }
 
-// Browser notifications shown by the app (web inbox): focus or open Leafnote.
+// Browser notifications shown by the app (web inbox): focus or open Pattay.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(

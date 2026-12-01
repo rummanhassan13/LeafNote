@@ -95,7 +95,7 @@ export default function SettingsScreen() {
       setNotifNote(
         Platform.OS === 'web'
           ? 'Your browser blocked notifications. Reminders will still appear in the inbox on Today.'
-          : 'Notifications are off for Leafnote in your phone’s Settings.',
+          : 'Notifications are off for Pattay in your phone’s Settings.',
       );
   };
 
@@ -105,9 +105,9 @@ export default function SettingsScreen() {
       await useAppStore.getState().importData(raw);
       setSheet(null);
       setImportText('');
-      receipts.push({ label: 'Imported your Leafnote data', icon: 'check' });
+      receipts.push({ label: 'Imported your Pattay data', icon: 'check' });
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'That didn’t look like a Leafnote export.';
+      const message = e instanceof Error ? e.message : 'That didn’t look like a Pattay export.';
       setImportError(message);
       // Web imports via a file picker, not the paste sheet, so the sheet's error isn't on screen.
       if (Platform.OS === 'web') receipts.push({ label: message, icon: 'alert' });
@@ -151,7 +151,7 @@ export default function SettingsScreen() {
   return (
     <Screen
       edges={['top']}
-      eyebrow="Leafnote"
+      eyebrow="Pattay"
       title="Settings"
       align={layout.align}
       gutter={layout.gutter}
@@ -223,7 +223,7 @@ export default function SettingsScreen() {
           label="Reminders & brief"
           description={
             Platform.OS === 'web'
-              ? 'Shown while Leafnote is open, and in the inbox on Today.'
+              ? 'Shown while Pattay is open, and in the inbox on Today.'
               : 'A morning brief, watering reminders and weather alerts.'
           }
           switchValue={s.notificationsEnabled}
@@ -308,7 +308,7 @@ export default function SettingsScreen() {
       </View>
 
       <Text variant="caption" tone="subtle" style={styles.about} testID="about">
-        {`Leafnote ${Constants.expoConfig?.version ?? '1.0.0'} · The right care for each plant, in its spot, in today’s weather.`}
+        {`Pattay ${Constants.expoConfig?.version ?? '1.0.0'} · The right care for each plant, in its spot, in today’s weather.`}
       </Text>
       <WeatherCredit style={styles.credit} />
 
@@ -346,7 +346,7 @@ export default function SettingsScreen() {
         visible={sheet === 'import'}
         onClose={() => setSheet(null)}
         title="Import"
-        subtitle="Paste the JSON from a Leafnote export."
+        subtitle="Paste the JSON from a Pattay export."
       >
         <View style={styles.sheetBody}>
           <TextField

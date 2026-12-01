@@ -1,4 +1,4 @@
--- Leafnote: accounts, per-user plant data, AI usage and admin stats.
+-- Pattay: accounts, per-user plant data, AI usage and admin stats.
 --
 -- Run once in the Supabase SQL editor (or `supabase db push`). Idempotent where practical.
 -- Security model:

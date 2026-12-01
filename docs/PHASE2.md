@@ -1,7 +1,7 @@
 # Phase 2: full stack plan
 
 Phase 1 is local-first: data in AsyncStorage behind `src/data/repo.ts`, AI behind Expo Router API routes,
-notifications scheduled locally. Phase 2 makes Leafnote a multi-device, multi-user product without
+notifications scheduled locally. Phase 2 makes Pattay a multi-device, multi-user product without
 rewriting screens or the care engine. **Build only when asked.**
 
 ## Guiding constraints

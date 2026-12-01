@@ -41,7 +41,7 @@ export type ResponseIntent =
 const READINGS = Object.keys(SOIL_ACTION_TITLES) as SoilReading[];
 const KINDS: NotificationKind[] = ['brief', 'reminder', 'alert'];
 
-/** Reads a Leafnote payload defensively; `null` for anything we didn't schedule. */
+/** Reads a Pattay payload defensively; `null` for anything we didn't schedule. */
 export function readPayload(data: unknown): NotificationPayload | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Partial<NotificationPayload>;
