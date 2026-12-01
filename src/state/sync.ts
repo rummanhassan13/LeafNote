@@ -132,6 +132,7 @@ async function requestAlertCopy(dashboard: Dashboard): Promise<void> {
             placement: p.placement,
           })),
         zones: data.zones.map((z) => ({ id: z.id, name: z.name })),
+        units: data.settings.units,
       });
     if (res.source !== 'ai') return; // Template copy is already good; keep it.
     const byKey = new Map(res.alerts.map((c) => [c.key, c] as const));

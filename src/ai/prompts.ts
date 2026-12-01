@@ -165,7 +165,11 @@ export function buildAlertCopyPrompt(req: AlertCopyRequest): string {
     }
     return lines.join('\n');
   });
-  return blocks.join('\n\n');
+  const unitsNote =
+    req.units === 'F'
+      ? 'Temperatures above are in °C; write any temperature in your copy in °F (°F = °C × 9/5 + 32), rounded.'
+      : 'Write temperatures in °C.';
+  return `${blocks.join('\n\n')}\n\n${unitsNote}`;
 }
 
 /* -------------------------------------------------------------------------- */

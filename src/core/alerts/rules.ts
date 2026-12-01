@@ -1,5 +1,5 @@
 import { addDaysToDate } from '../dates';
-import { isOutdoorish } from '../placement';
+import { isOutdoorish, isRainExposed } from '../placement';
 import { type EngineProfile, fallbackProfileValues, latestProfiles } from '../profile';
 import type {
   AlertHit,
@@ -18,6 +18,10 @@ export const HEAT_OVER_IDEAL_C = 5;
 export const HEAVY_RAIN_MM = 10;
 export const STRONG_WIND_KMH = 50;
 export const COLD_GLASS_C = 3;
+/** A night this cold always counts as a cold snap for open-air plants below their ideal minimum. */
+export const COLD_ABSOLUTE_C = 5;
+/** Otherwise the low must drop this far below the previous nights' average to be a "snap". */
+export const COLD_DROP_C = 3;
 export const DRY_AIR_PCT = 30;
 export const DRY_AIR_NEAR_SOURCE_PCT = 40;
 export const HIGH_UV = 8;
@@ -48,6 +52,8 @@ export function evaluateRule(
   plant: Plant,
   profile: EngineProfile,
   day: WeatherDay,
+  /** Mean low of the 3 nights before `day`, when known. */
+  baselineMinC: number | null = null,
 ): PlantHit | null {
   const { setting, window, nearby } = plant.placement;
   const open = isOutdoorish(setting);
@@ -62,7 +68,8 @@ export function evaluateRule(
       };
     }
     case 'heavy_rain':
-      if (!open || day.precipMm < HEAVY_RAIN_MM) return null;
+      // Only plants the rain actually reaches; covered balconies get wind/heat/cold instead.
+      if (!isRainExposed(setting) || day.precipMm < HEAVY_RAIN_MM) return null;
       return {
         severity: day.precipMm >= 25 ? 'severe' : 'warning',
         metric: { label: 'Rain', value: day.precipMm, unit: 'mm' },
@@ -77,6 +84,9 @@ export function evaluateRule(
       const metric = { label: 'Low', value: day.tempMinC, unit: '°C' };
       if (open) {
         if (day.tempMinC > profile.idealTempC.min) return null;
+        // Chronic coolness isn't a snap: need a genuinely cold night or a sharp drop.
+        const isDrop = baselineMinC !== null && day.tempMinC <= baselineMinC - COLD_DROP_C;
+        if (day.tempMinC > COLD_ABSOLUTE_C && !isDrop) return null;
         return { severity: day.tempMinC <= 0 ? 'severe' : 'warning', metric };
       }
       const nearGlass =
@@ -138,8 +148,12 @@ export function evaluateAlerts(input: EvaluateAlertsInput): AlertHit[] {
   for (const [zoneId, plants] of byZone) {
     for (const type of ALERT_TYPES) {
       for (const day of days) {
+        const baseline = baselineMin(weather.daily, day.date);
         const affected = plants
-          .map((plant) => ({ plant, hit: evaluateRule(type, plant, profiles[plant.id] ?? fallback, day) }))
+          .map((plant) => ({
+            plant,
+            hit: evaluateRule(type, plant, profiles[plant.id] ?? fallback, day, baseline),
+          }))
           .filter((x): x is { plant: Plant; hit: PlantHit } => x.hit !== null);
         if (affected.length === 0) continue;
         const severity = affected
@@ -162,4 +176,11 @@ export function evaluateAlerts(input: EvaluateAlertsInput): AlertHit[] {
     (a, b) =>
       a.validFor.localeCompare(b.validFor) || ALERT_TYPES.indexOf(a.type) - ALERT_TYPES.indexOf(b.type),
   );
+}
+
+/** Mean low of the 3 days before `date` (null when fewer than 2 are known). */
+export function baselineMin(daily: WeatherDay[], date: string): number | null {
+  const prior = daily.filter((d) => d.date < date).slice(-3);
+  if (prior.length < 2) return null;
+  return prior.reduce((sum, d) => sum + d.tempMinC, 0) / prior.length;
 }

@@ -1,4 +1,4 @@
-import { evaluateAlerts, evaluateRule, severityRank } from '../rules';
+import { baselineMin, evaluateAlerts, evaluateRule, severityRank } from '../rules';
 import { makeDay, makePlant, makeProfile, makeWeather, placement, TODAY } from '../../__tests__/fixtures';
 import { fallbackProfileValues } from '../../profile';
 import type { AlertType, Plant, PlantProfile, Setting, WeatherDay } from '../../types';
@@ -13,6 +13,7 @@ const rule = (
 
 const OPEN: Setting[] = ['outdoor_ground', 'outdoor_pot', 'balcony'];
 const INSIDE: Setting[] = ['indoor', 'indoor_window'];
+const RAIN_EXPOSED: Setting[] = ['outdoor_ground', 'outdoor_pot'];
 
 describe('evaluateRule — heatwave', () => {
   it.each(OPEN)('triggers at 35 °C on %s', (s) => {
@@ -37,7 +38,10 @@ describe('evaluateRule — heatwave', () => {
 });
 
 describe('evaluateRule — heavy rain', () => {
-  it.each(OPEN)('triggers at 10 mm on %s', (s) => {
+  it('never triggers on a covered balcony (consistent with no rain credit there)', () => {
+    expect(rule('heavy_rain', 'balcony', { precipMm: 80 })).toBeNull();
+  });
+  it.each(RAIN_EXPOSED)('triggers at 10 mm on %s', (s) => {
     expect(rule('heavy_rain', s, { precipMm: 10 })).toEqual({
       severity: 'warning',
       metric: { label: 'Rain', value: 10, unit: 'mm' },
@@ -71,12 +75,24 @@ describe('evaluateRule — strong wind', () => {
 });
 
 describe('evaluateRule — cold snap', () => {
-  it.each(OPEN)('triggers at the ideal minimum on %s', (s) => {
-    expect(rule('cold_snap', s, { tempMinC: 10 })).toEqual({
-      severity: 'warning',
-      metric: { label: 'Low', value: 10, unit: '°C' },
-    });
-    expect(rule('cold_snap', s, { tempMinC: 10.1 })).toBeNull();
+  const cold = (s: Setting, tempMinC: number, baseline: number | null) =>
+    evaluateRule('cold_snap', makePlant({ setting: s }), makeProfile(), day({ tempMinC }), baseline);
+  it.each(OPEN)('triggers at the ideal minimum on %s after a 3° drop', (s) => {
+    expect(cold(s, 10, 13)).toEqual({ severity: 'warning', metric: { label: 'Low', value: 10, unit: '°C' } });
+    expect(cold(s, 10.1, 14)).toBeNull();
+  });
+  it.each(OPEN)('ignores chronic coolness without a drop on %s', (s) => {
+    expect(cold(s, 9, 10)).toBeNull();
+    expect(cold(s, 9, null)).toBeNull();
+  });
+  it.each(OPEN)('always triggers on a genuinely cold night (≤ 5 °C) on %s', (s) => {
+    expect(cold(s, 5, 5)?.severity).toBe('warning');
+    expect(cold(s, 5, null)?.severity).toBe('warning');
+  });
+  it('computes the baseline from the 3 previous nights', () => {
+    const w = makeWeather({}, { [-3]: { tempMinC: 12 }, [-2]: { tempMinC: 13 }, [-1]: { tempMinC: 14 } });
+    expect(baselineMin(w.daily, TODAY)).toBeCloseTo(13);
+    expect(baselineMin(w.daily.slice(0, 1), w.daily[1].date)).toBeNull();
   });
   it('defaults to 5 °C without a profile and is severe at 0 °C', () => {
     const f = fallbackProfileValues();
@@ -181,7 +197,7 @@ describe('evaluateAlerts', () => {
 
   it('open-air plants get every type in extreme weather', () => {
     const hits = evaluateAlerts({
-      plants: [makePlant({ id: 'b' })],
+      plants: [makePlant({ id: 'b', setting: 'outdoor_pot' })],
       profiles: [humidShady('b')],
       zones: [],
       weather: makeWeather({}, { 0: extreme }),
@@ -259,7 +275,12 @@ describe('evaluateAlerts', () => {
 
   it('sorts by date then type', () => {
     const weather = makeWeather({}, { 0: { precipMm: 12 }, 1: { tempMaxC: 36, windGustMaxKmh: 60 } });
-    const hits = evaluateAlerts({ plants: [makePlant()], profiles: [], zones: [], weather });
+    const hits = evaluateAlerts({
+      plants: [makePlant({ setting: 'outdoor_pot' })],
+      profiles: [],
+      zones: [],
+      weather,
+    });
     expect(hits.map((h) => `${h.validFor}:${h.type}`)).toEqual([
       '2026-07-15:heavy_rain',
       '2026-07-16:heatwave',

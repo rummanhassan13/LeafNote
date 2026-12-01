@@ -153,3 +153,6 @@ One line each: decision — reason.
 - Service worker (`VERSION` v2) precaches the lazy route chunks the entry bundle references and re-checks after each online navigation — offline, opening a tab not visited online threw "Loading module … failed".
 - Mock copy says "an east-facing window" (`article()` in `src/ai/mock/util.ts`).
 - Chip selection is asserted via its check icon, not `aria-checked` — react-native-web 0.21 ignores `accessibilityState`, so radios, switches and tabs expose no checked/selected state on web (open issue for `src/ui`).
+- Heavy-rain alerts apply only to rain-exposed spots (outdoor ground/pot), matching the rain-credit rule — a covered balcony plant was told "skip watering" while also listed as due.
+- Cold snap = below the plant's ideal minimum AND (a night ≤ 5 °C OR ≥ 3 °C below the previous 3 nights' mean) — a mild winter's chronic 9–11 °C lows raised a "cold snap" every day.
+- AI alert-copy requests carry the user's units; metrics stay in °C on the wire.

@@ -318,6 +318,8 @@ export const AlertCopyRequestSchema = z.object({
   hits: z.array(AlertHitSchema).min(1).max(30),
   plants: z.array(AlertPlantRefSchema).max(200),
   zones: z.array(z.object({ id: IdSchema, name: z.string().max(60) })).max(50),
+  /** Display units for temperatures in the copy (metrics are always sent in °C). */
+  units: z.enum(['C', 'F']).optional(),
 });
 
 export const AlertCopyItemSchema = z.object({
