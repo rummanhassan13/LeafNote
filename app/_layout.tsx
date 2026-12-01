@@ -14,7 +14,8 @@ import {
   useNotificationSync,
   type OpenTarget,
 } from '@/notifications';
-import { registerSeed, useAppStore, useEngineSync } from '@/state';
+import { registerSeed, useAppStore, useAuthStore, useEngineSync } from '@/state';
+import { MergePrompt } from '@/screens/AccountParts';
 import { RAIL_BREAKPOINT, RAIL_WIDTH, TAB_BAR_HEIGHT } from '@/screens/TabBar';
 import { Button, ReceiptHost, Text, ThemeProvider, spacing, useAppFonts, useTheme } from '@/ui';
 
@@ -34,6 +35,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     void useAppStore.getState().init();
+    // Accounts: restores the session (and, on web, picks up email-link sessions); no-op without Supabase.
+    void useAuthStore.getState().init();
   }, []);
 
   const ready = fontsReady && (status === 'ready' || status === 'error');
@@ -78,6 +81,11 @@ function openTarget(target: OpenTarget) {
 function AppShell() {
   const { colors, scheme } = useTheme();
   const onboarded = useAppStore((s) => s.data?.settings.onboarded ?? false);
+  const authStatus = useAuthStore((s) => s.status);
+  const allowGuest = useAuthStore((s) => s.allowGuest);
+  // With EXPO_PUBLIC_ALLOW_GUEST=0, a signed-out device goes back to the welcome screen.
+  const inApp = onboarded && (allowGuest || authStatus !== 'signedOut');
+  const accountsOn = authStatus !== 'disabled';
 
   useEngineSync();
   useNotificationSync();
@@ -95,6 +103,7 @@ function AppShell() {
       const store = useAppStore.getState();
       store.tick();
       void store.refreshWeather();
+      useAuthStore.getState().foreground();
     });
     return () => {
       clearInterval(tick);
@@ -106,16 +115,22 @@ function AppShell() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
-        <Stack.Protected guard={onboarded}>
+        {/* Explicit fallbacks: by default a guard falls back to the first accessible route in file order,
+            and `admin` / `auth` sort before `onboarding`. */}
+        <Stack.Protected guard={inApp} redirectTo="/onboarding">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="plant/[id]" />
           <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!onboarded}>
+        <Stack.Protected guard={!inApp} redirectTo="/">
           <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={accountsOn}>
+          <Stack.Screen name="auth" />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />
       </Stack>
+      <MergePrompt />
     </>
   );
 }

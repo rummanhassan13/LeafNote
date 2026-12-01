@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import type { Location, TemperatureUnit } from '@/core';
 import { DEMO_LOCATION } from '@/data/seed';
 import { requestNotificationPermission } from '@/notifications';
 import { CitySearch } from '@/screens/CitySearch';
 import { BriefTimePicker } from '@/screens/SettingsParts';
-import { useAppStore } from '@/state';
+import { useAppStore, useAuthStore } from '@/state';
 import {
   Button,
   Icon,
@@ -36,7 +37,15 @@ function guessUnits(): TemperatureUnit {
 export default function OnboardingScreen() {
   const { colors } = useTheme();
   const motion = useMotionEnabled();
-  const [step, setStep] = useState<Step>(0);
+  // `?step=1` continues setup right after creating an account / signing in.
+  const params = useLocalSearchParams<{ step?: string }>();
+  const [step, setStep] = useState<Step>(params.step === '1' ? 1 : 0);
+  const authStatus = useAuthStore((s) => s.status);
+  const authEmail = useAuthStore((s) => s.user?.email ?? null);
+  const allowGuest = useAuthStore((s) => s.allowGuest);
+  const syncPhase = useAuthStore((s) => s.sync.phase);
+  // Accounts configured and nobody signed in: offer an account first.
+  const offerAccount = authStatus === 'signedOut' || authStatus === 'loading';
   const [location, setLocation] = useState<Location | null>(null);
   const [briefTime, setBriefTime] = useState('08:00');
   const [units, setUnits] = useState<TemperatureUnit>(guessUnits);
@@ -125,23 +134,70 @@ export default function OnboardingScreen() {
                 Snap a plant, tell us where it lives, and get a short morning note on who needs water — and
                 who doesn’t, because it rained.
               </Text>
-              <View style={styles.actions}>
-                <Button
-                  label="Set up"
-                  size="lg"
-                  icon="arrow-right"
-                  iconPosition="end"
-                  onPress={() => setStep(1)}
-                  testID="onboarding-start"
-                />
-                <Button
-                  label="Explore with demo plants"
-                  variant="ghost"
-                  loading={busy === 'demo'}
-                  onPress={() => void explore()}
-                  testID="onboarding-demo"
-                />
-              </View>
+              {offerAccount ? (
+                <View style={styles.actions}>
+                  <Button
+                    label="Create account"
+                    size="lg"
+                    icon="arrow-right"
+                    iconPosition="end"
+                    disabled={authStatus === 'loading'}
+                    onPress={() => router.push('/auth/sign-up')}
+                    testID="onboarding-sign-up"
+                  />
+                  <Button
+                    label="Sign in"
+                    variant="secondary"
+                    disabled={authStatus === 'loading'}
+                    onPress={() => router.push('/auth/sign-in')}
+                    testID="onboarding-sign-in"
+                  />
+                  {allowGuest ? (
+                    <View style={styles.guest}>
+                      <Button
+                        label="Explore with demo plants"
+                        variant="ghost"
+                        loading={busy === 'demo'}
+                        onPress={() => void explore()}
+                        testID="onboarding-demo"
+                      />
+                      <Button
+                        label="Continue without an account"
+                        variant="ghost"
+                        onPress={() => setStep(1)}
+                        testID="onboarding-guest"
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <>
+                  {authStatus === 'signedIn' ? (
+                    <Text variant="bodySmall" tone="muted" testID="onboarding-signed-in">
+                      {syncPhase === 'pulling'
+                        ? 'Fetching your garden…'
+                        : `Signed in${authEmail ? ` as ${authEmail}` : ''}.`}
+                    </Text>
+                  ) : null}
+                  <View style={styles.actions}>
+                    <Button
+                      label="Set up"
+                      size="lg"
+                      icon="arrow-right"
+                      iconPosition="end"
+                      onPress={() => setStep(1)}
+                      testID="onboarding-start"
+                    />
+                    <Button
+                      label="Explore with demo plants"
+                      variant="ghost"
+                      loading={busy === 'demo'}
+                      onPress={() => void explore()}
+                      testID="onboarding-demo"
+                    />
+                  </View>
+                </>
+              )}
             </View>
           </View>
         ) : step === 1 ? (
@@ -283,6 +339,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.lg,
   },
+  guest: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center', width: '100%' },
   step: { gap: spacing.lg, paddingTop: spacing.sm },
   chosen: {
     flexDirection: 'row',

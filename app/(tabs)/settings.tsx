@@ -8,10 +8,11 @@ import { DEMO_LOCATION } from '@/data/seed';
 import { requestNotificationPermission } from '@/notifications';
 import { CitySearch } from '@/screens/CitySearch';
 import { prettyTime } from '@/screens/format';
+import { AccountSection } from '@/screens/AccountParts';
 import { BriefTimePicker, exportJson, pickJsonFile } from '@/screens/SettingsParts';
 import { useTabLayout } from '@/screens/TabBar';
 import { WeatherCredit } from '@/screens/TodayParts';
-import { getServices, useAppStore, useData } from '@/state';
+import { getServices, useAppStore, useAuthStore, useData } from '@/state';
 import {
   Button,
   Chip,
@@ -66,6 +67,7 @@ export default function SettingsScreen() {
   const [importError, setImportError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const deviceId = data?.settings.deviceId;
+  const signedIn = useAuthStore((st) => st.status === 'signedIn');
 
   useEffect(() => {
     if (!deviceId) return;
@@ -155,6 +157,8 @@ export default function SettingsScreen() {
       gutter={layout.gutter}
       testID="settings-screen"
     >
+      <AccountSection />
+
       <View style={styles.section}>
         <SectionHeader title="Place & time" />
         <ListRow
@@ -249,7 +253,9 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <SectionHeader title="Your data" />
         <Text variant="bodySmall" tone="muted" style={styles.note}>
-          Everything stays on this device. Export a copy any time.
+          {signedIn
+            ? 'Your plants sync to your account. Export a copy any time.'
+            : 'Everything stays on this device. Export a copy any time.'}
         </Text>
         <ListRow
           icon="arrow-right"
@@ -375,8 +381,12 @@ export default function SettingsScreen() {
         title={confirm === 'reset' ? 'Reset everything?' : 'Load demo plants?'}
         subtitle={
           confirm === 'reset'
-            ? 'This deletes your plants, history and settings from this device. It can’t be undone.'
-            : 'Your current plants and their history will be replaced by six demo plants.'
+            ? signedIn
+              ? 'This deletes your plants and their history from this device and from your account. It can’t be undone.'
+              : 'This deletes your plants, history and settings from this device. It can’t be undone.'
+            : signedIn
+              ? 'Your current plants and their history will be replaced by six demo plants, here and in your account.'
+              : 'Your current plants and their history will be replaced by six demo plants.'
         }
       >
         <View style={styles.confirm}>

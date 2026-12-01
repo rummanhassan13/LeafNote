@@ -6,7 +6,10 @@ import Constants from 'expo-constants';
 import { fetch as expoFetch } from 'expo/fetch';
 import { Platform } from 'react-native';
 
+import { getAccessToken } from '@/backend/client/session';
+
 import { createAIClient, type AIClient, type FetchLike } from './client';
+import { reportAIErrorCode } from './notices';
 
 /**
  * Web: '' (same-origin relative `/api/*`), or EXPO_PUBLIC_API_URL if set.
@@ -35,7 +38,16 @@ let shared: { deviceId: string; client: AIClient } | null = null;
 /** App-wide client for the given device id (memoized). */
 export function getAIClient(deviceId: string): AIClient {
   if (shared?.deviceId === deviceId) return shared.client;
-  const client = createAIClient({ baseUrl: getApiBaseUrl(), deviceId, fetchImpl: defaultFetch });
+  const client = createAIClient({
+    baseUrl: getApiBaseUrl(),
+    deviceId,
+    fetchImpl: defaultFetch,
+    // Signed-in users send their Supabase access token; without accounts this resolves to null.
+    getAccessToken,
+    onFallback: (endpoint, _reason, code) => {
+      if (code) reportAIErrorCode(code, endpoint);
+    },
+  });
   shared = { deviceId, client };
   return client;
 }

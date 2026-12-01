@@ -144,6 +144,7 @@ The app is complete without any of these. Each line says what is a placeholder t
 | Piece                       | Today                                                                                                   | To connect                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | AI provider                 | Built-in mock (rule-based identify, profiles, brief, alert copy and chat)                               | Set `AI_PROVIDER` and the matching key in `.env` (local) or in Expo environment variables (hosted, below). Check Settings → AI or `/api/health`.                                                                                                                                                                                     |
+| Accounts, cloud sync, admin | Off: local-only, no sign-in                                                                             | Create a Supabase project, run `supabase/migrations/0001_init.sql`, set the Supabase variables (see "Accounts with Supabase").                                                                                                                                                                                                       |
 | API origin for native apps  | Dev builds and Expo Go use the Metro host; release builds without an origin fall back to the mock       | Deploy the API (below) and build with `EXPO_PUBLIC_API_URL=https://<your-deployment>`, or set the expo-router plugin `origin` in `app.json` (read from `extra.router.origin` as a fallback).                                                                                                                                         |
 | Web/PWA and API hosting     | Not deployed                                                                                            | Expo Hosting (formerly EAS Hosting): see [Deploying](#deploying).                                                                                                                                                                                                                                                                    |
 | Expo project id, bundle ids | No `extra.eas.projectId` or `owner` in `app.json`; bundle id / package are `app.leafnote` (placeholder) | Change `ios.bundleIdentifier` and `android.package` to ids you own, then run `eas init` to create the project and write its id into `app.json`.                                                                                                                                                                                      |
@@ -296,6 +297,55 @@ desktop (1280×800) smoke pass: 33 tests in 9 specs (smoke, add-plant, care, sce
 onboarding, plant, data), about 50 s including the export, with Open-Meteo answered from recorded fixtures and
 the browser clock pinned. Any browser console error fails a test. Set `E2E_SKIP_EXPORT=1` to reuse an existing `dist/`. Service workers are blocked
 during e2e so every run hits the fresh build.
+
+## Accounts with Supabase
+
+Accounts are optional. With no Supabase variables Leafnote stays local-only (no sign-in, data on the device).
+With them, people create an account, their plants sync to Postgres across devices, AI calls are tied to the
+account (on/off and a monthly token allowance per user), and admins get a dashboard at `/admin`.
+
+**1. Create the database.** In a new Supabase project open **SQL Editor**, paste
+`supabase/migrations/0001_init.sql` and run it (safe to run again). It creates `profiles` (one per user,
+created automatically at sign-up), `zones`, `plants`, `plant_profiles`, `care_events`, `ai_usage`, the
+`plant-photos` storage bucket, admin statistics functions, and row level security on every table: a user can
+only ever read or change their own rows, and cannot make themselves admin or raise their own AI allowance.
+
+**2. Auth settings** (Supabase → Authentication → URL Configuration): set **Site URL** to your web address
+(e.g. `https://leafnote.vercel.app` or your domain) and add redirect URLs `https://<your-domain>/auth/sign-in`,
+`https://<your-domain>/auth/update-password` and `http://localhost:8081/**`. Email confirmation can be on
+(people see "Check your inbox") or off. On iOS/Android, confirmation and reset links open the web app; people
+then sign in on the phone with their password.
+
+**3. Environment variables** (Vercel → Project → Settings → Environment Variables, then redeploy — the
+`EXPO_PUBLIC_*` values are baked in at build time):
+
+| Variable                               | Where  | Value                                                                                   |
+| -------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | Client | Project URL (Settings → API). Public.                                                   |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client | Publishable key (`sb_publishable_…`) or legacy anon key. Public; RLS protects data.     |
+| `SUPABASE_URL`                         | Server | Same project URL.                                                                       |
+| `SUPABASE_SECRET_KEY`                  | Server | Secret key (`sb_secret_…`) or legacy service_role key. **Never** `EXPO_PUBLIC_`.        |
+| `ADMIN_EMAILS`                         | Server | Your email(s), comma-separated, for `/admin`.                                           |
+| `AI_DEFAULT_MONTHLY_TOKENS`            | Server | Optional; default `200000` tokens per account per month.                                |
+| `AI_REQUIRE_ACCOUNT`                   | Server | Optional; `false` lets signed-out visitors use the real AI (default: account required). |
+| `EXPO_PUBLIC_ALLOW_GUEST`              | Client | Optional; `0` requires an account to use the app at all.                                |
+
+**4. Check it.** Sign up in the app, then open Settings → Account (sync status, AI used this month) and
+Settings → Admin dashboard (as an `ADMIN_EMAILS` user). `/api/me` returns your account when signed in.
+
+**How it behaves**
+
+- **Offline-first sync.** The app always reads and writes on the device first; a background engine pushes
+  changes (with retry) and pulls on sign-in. On the first sign-in on a device that already has plants, people
+  choose _Keep these plants in your account_ or _Start fresh_. Signing out wipes plant data from the device.
+  Photos upload to the `plant-photos` bucket under the user's folder.
+- **AI per account.** Signed-out visitors get the built-in mock answers. For signed-in users each real AI call
+  is checked (AI enabled? under this month's allowance?) and logged to `ai_usage` with provider, model and
+  token counts. A refused call falls back to the mock and the app says why.
+- **Admin dashboard (`/admin`).** Sign-ups, active users, plants, AI calls and tokens (30-day chart, by model),
+  a searchable users table, and per-user controls: AI on/off, monthly allowance, admin. Admins come from
+  `ADMIN_EMAILS` or `profiles.is_admin`.
+- **Deleting an account** (Settings → Account) removes the user's photos, profile and all plant data.
 
 ## Deploying
 

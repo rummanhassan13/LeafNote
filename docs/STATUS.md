@@ -48,7 +48,10 @@ Google, Anthropic or OpenAI.
   of the build container hit the daily limit at times, so tests use recorded fixtures.
 - **Web notifications are an in-app inbox**; no web push until Phase 2.
 - **Rate limits are in memory** per server instance.
-- **Single device**: export/import JSON is the only way to move data (accounts and sync are Phase 2).
+- **Accounts are built but not yet connected**: Supabase sign-in, offline-first cloud sync, per-account AI
+  allowances with usage logging and the `/admin` dashboard are implemented and tested (unit, PGlite database and
+  zero-config e2e tests) but have not run against a live Supabase project yet. Without the Supabase variables
+  the app stays local-only.
 - **Not deployed**: no Expo project id, no `eas.json`, placeholder bundle ids (`app.leafnote`). Native release
   builds need `EXPO_PUBLIC_API_URL` (or the expo-router `origin`) to reach the API; otherwise they use the
   on-device mock.
@@ -57,9 +60,11 @@ Google, Anthropic or OpenAI.
 ## Next steps
 
 1. Test each AI provider with a real key and tune prompts on real outputs.
-2. `eas init`, real bundle ids, `eas.json`; deploy web + API to Expo Hosting; a preview native build pointed at it.
+2. Deploy to Vercel with a custom domain; then `eas init`, real bundle ids, `eas.json` and a preview native build
+   pointed at it with `EXPO_PUBLIC_API_URL`.
 3. Verify notifications, soil actions and the camera on physical iOS and Android devices (development build).
 4. Small polish: navigation rail on desktop plant detail, a "this week" panel for the empty desktop column,
    slightly dimmed sample illustrations in dark mode.
-5. Phase 2 in the order of `docs/PHASE2.md`: Supabase auth + repo, Edge Functions, offline queue, daily run with
+5. Connect Supabase (README → "Accounts with Supabase") and run a live sign-up → sync → admin check.
+6. Rest of Phase 2 from `docs/PHASE2.md`: Edge Functions, daily run with
    Expo and web push, household sharing and vacation mode.

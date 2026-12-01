@@ -7,6 +7,8 @@
  */
 import type { z } from 'zod';
 
+import { AUTH_HEADER, ApiErrorCodeSchema, type ApiErrorCode } from '@/backend/contract';
+
 import { mockAlertCopy, mockBrief, mockChatStream, mockIdentify, mockProfile } from './mock';
 import {
   AlertCopyRequestSchema,
@@ -52,8 +54,13 @@ export interface AIClientOptions {
   fetchImpl?: FetchLike;
   /** Per-request timeout for JSON endpoints (ms). Default 30 s. */
   timeoutMs?: number;
-  /** Called when a call falls back to the mock (for logging/telemetry). */
-  onFallback?: (endpoint: string, reason: string) => void;
+  /**
+   * Called when a call falls back to the mock (for logging/telemetry). `code` is the server's error code
+   * (`ai_disabled`, `quota_exceeded`, `auth_required`, …) when the response carried one.
+   */
+  onFallback?: (endpoint: string, reason: string, code?: ApiErrorCode) => void;
+  /** Signed-in users: resolves to the access token sent as `Authorization: Bearer …` (null = none). */
+  getAccessToken?: () => Promise<string | null>;
 }
 
 export interface CallOptions {
@@ -87,6 +94,28 @@ function timeoutSignal(ms: number, outer?: AbortSignal): { signal: AbortSignal; 
   };
 }
 
+/** Error for a non-2xx response; carries the `{ code }` from the body when it is a contract code. */
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: ApiErrorCode | undefined,
+  ) {
+    super(code ? `HTTP ${status} (${code})` : `HTTP ${status}`);
+    this.name = 'HttpError';
+  }
+}
+
+async function httpError(res: { status: number; text(): Promise<string> }): Promise<HttpError> {
+  let code: ApiErrorCode | undefined;
+  try {
+    const parsed = ApiErrorCodeSchema.safeParse((JSON.parse(await res.text()) as { code?: unknown })?.code);
+    if (parsed.success) code = parsed.data;
+  } catch {
+    // Not JSON.
+  }
+  return new HttpError(res.status, code);
+}
+
 function abortError(): Error {
   const e = new Error('Aborted');
   e.name = 'AbortError';
@@ -99,13 +128,27 @@ export function createAIClient(options: AIClientOptions): AIClient {
     options.fetchImpl ??
     (typeof fetch === 'function' ? (fetch.bind(globalThis) as unknown as FetchLike) : undefined);
   const timeoutMs = options.timeoutMs ?? 30_000;
-  const headers = (extra: Record<string, string> = {}) => ({
-    'content-type': 'application/json',
-    accept: 'application/json',
-    'x-device-id': options.deviceId,
-    ...extra,
-  });
-  const fallback = (endpoint: string, reason: string) => options.onFallback?.(endpoint, reason);
+  const headers = async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
+    let token: string | null = null;
+    try {
+      token = (await options.getAccessToken?.()) ?? null;
+    } catch {
+      token = null;
+    }
+    return {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'x-device-id': options.deviceId,
+      ...(token ? { [AUTH_HEADER]: `Bearer ${token}` } : null),
+      ...extra,
+    };
+  };
+  const fallback = (endpoint: string, reason: unknown) => {
+    const code = reason instanceof HttpError ? reason.code : undefined;
+    const text = reason instanceof Error ? reason.message : String(reason);
+    if (code) options.onFallback?.(endpoint, text, code);
+    else options.onFallback?.(endpoint, text);
+  };
 
   async function callJSON<T>(
     endpoint: string,
@@ -124,17 +167,17 @@ export function createAIClient(options: AIClientOptions): AIClient {
     try {
       const res = await fetchImpl(`${base}/api/${endpoint}`, {
         method,
-        headers: headers(),
+        headers: await headers(),
         body: method === 'POST' ? JSON.stringify(body) : undefined,
         signal: t.signal,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await httpError(res);
       const parsed = schema.safeParse(JSON.parse(await res.text()));
       if (!parsed.success) throw new Error('Invalid response');
       return parsed.data;
     } catch (e) {
       if (opts?.signal?.aborted) throw abortError();
-      fallback(endpoint, e instanceof Error ? e.message : String(e));
+      fallback(endpoint, e);
       return mock();
     } finally {
       t.clear();
@@ -153,14 +196,14 @@ export function createAIClient(options: AIClientOptions): AIClient {
     try {
       res = await fetchImpl(`${base}/api/chat`, {
         method: 'POST',
-        headers: headers({ accept: 'application/x-ndjson' }),
+        headers: await headers({ accept: 'application/x-ndjson' }),
         body: JSON.stringify(req),
         signal,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await httpError(res);
     } catch (e) {
       if (signal?.aborted) return;
-      fallback('chat', e instanceof Error ? e.message : String(e));
+      fallback('chat', e);
       yield* local();
       return;
     }
@@ -210,7 +253,7 @@ export function createAIClient(options: AIClientOptions): AIClient {
       }
     } catch (e) {
       if (signal?.aborted) return;
-      fallback('chat', e instanceof Error ? e.message : String(e));
+      fallback('chat', e);
       if (emitted === 0) {
         yield* local();
         return;
