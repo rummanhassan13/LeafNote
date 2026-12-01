@@ -23,9 +23,16 @@ function alertSignature(alerts: Alert[]): string {
     .join(';');
 }
 
+/**
+ * What the brief is written from. Includes the place and the weather summary:
+ * without them a brief generated before the forecast arrived (or before a
+ * scenario/location switch that raises no new alert) stayed weatherless all day.
+ */
 export function briefKey(d: Dashboard): string {
   return JSON.stringify([
     d.today,
+    d.briefInput.locationLabel,
+    d.briefInput.weatherSummary,
     d.briefInput.items.map((i) => [i.plantId, i.kind]),
     d.briefInput.alerts.map((a) => [a.type, a.zoneIds, a.plantIds]),
   ]);

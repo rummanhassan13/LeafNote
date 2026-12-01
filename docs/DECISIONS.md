@@ -135,3 +135,21 @@ One line each: decision — reason.
 - LICENSE replaced with MIT for "the Leafnote authors" — the template's file named Expo as copyright holder.
 - Learned-factor explanation is shown whenever soil feedback moved the factor ≥5%, even if the whole-day date didn't move — DoD requires visible feedback on short intervals.
 - React Native a11y props on react-native-svg are mapped to ARIA on web (`src/ui/svgA11y.ts`) — RN-only props leaked to the DOM and logged React errors.
+
+## qa
+
+- E2E runs against the production export (`expo export -p web && expo serve --port 8091`, `AI_PROVIDER=mock`); `reuseExistingServer` outside CI, `E2E_SKIP_EXPORT=1` reuses `dist/` — exercises API routes and the real service worker, not Metro.
+- Phone project (390×844, touch) runs every spec; desktop (1280×800) runs the smoke spec only — breadth on the primary form factor, a layout sanity check on the other.
+- Open-Meteo forecast and geocoding are fulfilled from the recorded Lisbon fixtures and the browser clock is pinned to 2026-12-01 09:30 (inside the recording) with `page.clock.setFixedTime` — the live API is rate-limited, and seed, "today" and forecast stay aligned on any future date.
+- Demo-based specs pin the `normal` scenario first — real (cool, damp) Lisbon weather stretches intervals, so the seed's "Basil overdue" isn't due under live weather.
+- Every `console.error` / `pageerror` fails a test; the only allowance is `net::ERR_INTERNET_DISCONNECTED` inside the offline spec (the brief request is expected to fail there and fall back to the local mock).
+- Playwright fixture callbacks are named `provide`, not `use` — the React rules-of-hooks lint flags `use(...)`.
+- Normal, Storm and Dry-air scenario lows raised above 18 °C — the cold-snap rule also fires at a plant's own comfortable minimum, so their 12–14 °C lows put a "Cold snap" alert (and headline) on Basil in every scenario; a seed × scenario integration test now pins each scenario's alerts.
+- Dry air raises nothing on the demo garden by design (no plant there needs high humidity); the e2e adds a Boston fern to show `alert-card-dry_air`.
+- `briefKey` includes the location label and weather summary — a brief generated before the forecast arrived, or before a scenario/location switch that adds no alert, stayed weatherless or stale all day.
+- The brief's weather summary follows `settings.units` — °F users got °C in the brief.
+- Imports are validated with Zod before anything is replaced (`src/data/importValidate.ts`): malformed zones/plants/profiles/events refuse the import with a reason, invalid derived records (alerts, log, inbox, brief) are dropped, settings merge field by field, the device id is kept — a plant without `placement` used to blank every screen on every launch.
+- Web import errors are shown as a receipt (minimal `settings.tsx` change) — the error text lived in the native paste sheet, so a refused web import failed silently.
+- Service worker (`VERSION` v2) precaches the lazy route chunks the entry bundle references and re-checks after each online navigation — offline, opening a tab not visited online threw "Loading module … failed".
+- Mock copy says "an east-facing window" (`article()` in `src/ai/mock/util.ts`).
+- Chip selection is asserted via its check icon, not `aria-checked` — react-native-web 0.21 ignores `accessibilityState`, so radios, switches and tabs expose no checked/selected state on web (open issue for `src/ui`).

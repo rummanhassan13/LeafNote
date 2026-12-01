@@ -61,11 +61,11 @@ describe('summarizeWeather', () => {
   it.each([
     ['heatwave', 'C', '39°/25°, dry, UV 10'],
     ['heatwave', 'F', '103°/77°, dry, UV 10'],
-    ['storm', 'C', '17°/12°, heavy rain 26 mm, gusts 76 km/h'],
-    ['normal', 'C', '22°/13°, partly cloudy, UV 5'],
+    ['storm', 'C', '21°/18°, heavy rain 26 mm, gusts 76 km/h'],
+    ['normal', 'C', '22°/19°, partly cloudy, UV 5'],
     ['cold_snap', 'C', '5°/-2°, clear sky'],
     ['cold_snap', 'F', '41°/28°, clear sky'],
-    ['dry_air', 'C', '27°/14°, dry, UV 6'],
+    ['dry_air', 'C', '27°/20°, dry, UV 6'],
   ] as const)('%s in °%s → %s', (name, units, expected) => {
     expect(summarizeWeather(scenario(name), units)).toBe(expected);
   });
@@ -93,8 +93,8 @@ describe('forecastStrip', () => {
     expect(strip[0]).toEqual({
       date: '2026-12-01',
       label: 'Today',
-      maxC: 16.8,
-      minC: 11.8,
+      maxC: 20.6,
+      minC: 18.2,
       precipProbPct: 95,
       precipMm: 26.4,
       icon: 'storm',
@@ -132,8 +132,8 @@ describe('dayLabel / describeDay', () => {
   it('describes a day', () => {
     const s = scenario('storm');
     const today = s.daily[3];
-    expect(describeDay(today, s.today, 'C')).toBe('Today · 17°/12° · Thunderstorm · 26 mm rain');
-    expect(describeDay(s.daily[4], s.today, 'F')).toBe('Tomorrow · 63°/53° · Rain · 7.8 mm rain');
+    expect(describeDay(today, s.today, 'C')).toBe('Today · 21°/18° · Thunderstorm · 26 mm rain');
+    expect(describeDay(s.daily[4], s.today, 'F')).toBe('Tomorrow · 70°/65° · Rain · 7.8 mm rain');
     expect(describeDay(scenario('heatwave').daily[5], s.today, 'C')).toBe('Thu · 38°/25° · Clear sky');
   });
 });

@@ -7,6 +7,8 @@
  * alert(s) while staying quiet for every other alert:
  *
  *   heatwave max ≥ 35 °C · heavy rain ≥ 10 mm · gusts ≥ 50 km/h · cold min ≤ 5 °C
+ *   (open-air plants also get a cold snap at or below their own comfortable minimum — up
+ *   to 18 °C in the mock species catalog — so every other scenario keeps its lows above 18 °C)
  *   dry air humidity < 30 % · high UV ≥ 8 · rain credit ≥ 5 mm (last 24 h)
  *   rain postpone ≥ 5 mm in next 12 h with ≥ 70 %
  */
@@ -45,7 +47,7 @@ interface ScenarioTable {
 const TABLES: Record<SyntheticScenario, ScenarioTable> = {
   normal: {
     max: [21.4, 22.1, 22.8, 22.0, 22.6, 23.1, 21.7, 20.9, 21.8, 22.5],
-    min: [12.6, 13.2, 13.8, 13.1, 13.4, 14.0, 12.8, 12.2, 12.9, 13.5],
+    min: [18.4, 18.7, 19.0, 18.6, 18.8, 19.1, 18.5, 18.2, 18.4, 18.7],
     precip: [0, 0, 0.3, 0, 0, 0, 0.6, 1.2, 0, 0],
     prob: [5, 8, 20, 10, 5, 8, 25, 35, 15, 5],
     gust: [18.4, 20.2, 22.7, 19.8, 21.2, 23.4, 24.1, 22.0, 19.1, 18.7],
@@ -72,8 +74,8 @@ const TABLES: Record<SyntheticScenario, ScenarioTable> = {
     current: { tempC: 36.8, humidityPct: 31, weatherCode: 0 },
   },
   storm: {
-    max: [19.4, 18.2, 17.6, 16.8, 17.4, 18.9, 19.8, 20.6, 21.0, 20.4],
-    min: [13.1, 12.6, 12.2, 11.8, 11.5, 12.4, 13.0, 13.6, 13.9, 13.2],
+    max: [22.4, 21.8, 21.2, 20.6, 21.0, 21.9, 22.4, 23.0, 23.4, 22.8],
+    min: [18.6, 18.4, 18.3, 18.2, 18.3, 18.5, 18.8, 19.1, 19.4, 18.9],
     precip: [1.2, 3.4, 14.6, 26.4, 7.8, 2.1, 0.4, 0, 0.8, 1.5],
     prob: [30, 55, 90, 95, 75, 45, 20, 10, 25, 35],
     gust: [28.4, 36.9, 48.2, 76.3, 44.6, 34.2, 26.5, 22.1, 24.8, 27.3],
@@ -83,7 +85,7 @@ const TABLES: Record<SyntheticScenario, ScenarioTable> = {
     code: [3, 61, 65, 95, 63, 80, 3, 2, 61, 61],
     rainLast24hMm: 18.4,
     rainNext12h: { mm: 16.2, probabilityPct: 95 },
-    current: { tempC: 15.2, humidityPct: 94, weatherCode: 95 },
+    current: { tempC: 19.4, humidityPct: 94, weatherCode: 95 },
   },
   cold_snap: {
     max: [11.6, 9.8, 7.9, 4.8, 4.2, 6.1, 7.8, 9.4, 10.6, 11.2],
@@ -101,7 +103,7 @@ const TABLES: Record<SyntheticScenario, ScenarioTable> = {
   },
   dry_air: {
     max: [24.8, 25.6, 26.3, 27.1, 27.4, 26.8, 25.9, 24.7, 23.8, 23.2],
-    min: [12.4, 13.1, 13.6, 14.2, 14.6, 14.1, 13.5, 12.9, 12.4, 12.1],
+    min: [18.4, 18.8, 19.1, 19.6, 19.9, 19.5, 19.0, 18.6, 18.3, 18.2],
     precip: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     prob: [0, 0, 0, 0, 0, 0, 5, 10, 10, 5],
     gust: [22.4, 24.1, 25.8, 25.3, 26.4, 24.7, 22.9, 21.5, 20.8, 21.9],

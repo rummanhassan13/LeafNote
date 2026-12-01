@@ -1,3 +1,4 @@
+import { GENERIC_SPECIES, SPECIES } from '@/ai/mock/species';
 import type { Location, WeatherDay, WeatherSnapshot } from '@/core/types';
 
 import { addDays } from '../dates';
@@ -112,6 +113,15 @@ describe('buildScenarioSnapshot: alert thresholds', () => {
     for (const d of s.daily) expect([...daySignals(d)]).toEqual([]);
     expect(rainCredit(s)).toBe(false);
     expect(rainPostpone(s)).toBe(false);
+  });
+
+  it('only cold_snap dips below any species’ comfortable minimum (open-air cold-snap rule)', () => {
+    // The engine also raises a cold snap for open-air plants at or below their own
+    // idealTempC.min — not just at 5 °C — so the other scenarios must stay above all of them.
+    const warmest = Math.max(GENERIC_SPECIES.idealTempC.min, ...SPECIES.map((sp) => sp.idealTempC.min));
+    for (const name of SYNTHETIC_SCENARIOS.filter((n) => n !== 'cold_snap')) {
+      for (const d of futureRows(snap(name))) expect(d.tempMinC).toBeGreaterThan(warmest);
+    }
   });
 
   it('heatwave: 38–40 °C today and the next 2 days, high ET0 and UV, no rain', () => {

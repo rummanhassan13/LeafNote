@@ -7,7 +7,7 @@ import {
   type ProfileRequest,
 } from '../schemas';
 import { findSpecies, GENERIC_SPECIES, seasonMonthsFor, type SpeciesFixture } from './species';
-import { describeSpot, directionLabel, MATERIAL_LABEL, SUN_LABEL } from './util';
+import { article, describeSpot, directionLabel, MATERIAL_LABEL, SUN_LABEL } from './util';
 
 const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 const LEVELS: Level[] = ['low', 'medium', 'high'];
@@ -88,7 +88,7 @@ function placementTips(
       p.window.distance === 'sill'
     ) {
       tips.push(
-        `On the sill of a ${win} with ${sun} the leaves can scorch; pull it back about a metre or add a sheer curtain.`,
+        `On the sill of ${article(win)} ${win} with ${sun} the leaves can scorch; pull it back about a metre or add a sheer curtain.`,
       );
     } else if (p.window.distance === 'across_room' && s.lightNeed !== 'low') {
       tips.push(

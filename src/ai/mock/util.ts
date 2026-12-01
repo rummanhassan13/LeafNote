@@ -73,11 +73,16 @@ export function directionLabel(d: WindowDirection): string {
   return DIRECTION[d];
 }
 
+/** "a" or "an" for the word that follows ("an east-facing window"). */
+export function article(word: string): 'a' | 'an' {
+  return /^[aeiou]/i.test(word.trim()) ? 'an' : 'a';
+}
+
 /** Short human description of a spot, e.g. "on the sill of a south-facing window". */
 export function describeSpot(p: Placement, zoneName: string): string {
   if (p.window) {
     const dir = DIRECTION[p.window.direction];
-    const win = dir ? `a ${dir} window` : 'a window';
+    const win = dir ? `${article(dir)} ${dir} window` : 'a window';
     const where =
       p.window.distance === 'sill'
         ? `on the sill of ${win}`

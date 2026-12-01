@@ -56,6 +56,11 @@ describe('weatherSummary', () => {
       '25°/15°, rain, windy, UV 5',
     );
   });
+  it('uses the user’s units (QA: a °F user got °C in the brief)', () => {
+    expect(weatherSummary(makeWeather({}, { 0: { tempMaxC: 22, tempMinC: 13 } }), 'F')).toBe(
+      '72°/55°, dry, UV 5',
+    );
+  });
   it('is empty without weather or a row for today', () => {
     expect(weatherSummary(null)).toBe('');
     expect(weatherSummary({ ...makeWeather(), daily: [] })).toBe('');
@@ -112,6 +117,17 @@ describe('composeBriefInput', () => {
       { plantId: 'e', kind: 'skip', reason: 'rain did the job' },
       { plantId: 'i', kind: 'skip', reason: 'rain did the job' },
     ]);
+  });
+
+  it('writes the weather in the settings’ units', () => {
+    const f = composeBriefInput({
+      data: { ...data, settings: { ...data.settings, units: 'F' } },
+      schedules: {},
+      alerts: [],
+      weather: makeWeather(),
+      today: TODAY,
+    });
+    expect(f.weatherSummary).toBe('77°/59°, dry, UV 5');
   });
 
   it('orders the most overdue first within a kind', () => {

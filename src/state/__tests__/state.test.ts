@@ -1,12 +1,13 @@
 import { createAIClient } from '@/ai';
 import { computeDashboard } from '@/core';
 import { createLocalRepo, createMemoryStorage } from '@/data/localRepo';
-import { createWeatherService } from '@/weather';
+import { buildScenarioSnapshot, createWeatherService } from '@/weather';
 
 import { addPlant, movePlantAndReplan, regenerateProfile } from '../aiOps';
 import { useChatStore } from '../chat';
 import { setServices } from '../services';
 import { useAppStore } from '../store';
+import { briefKey } from '../sync';
 
 jest.mock('@/ai/fetch', () => ({ getAIClient: jest.fn() }));
 
@@ -135,5 +136,43 @@ describe('state integration (mock AI, scenario weather)', () => {
     );
     expect(d.activeAlerts.map((a) => a.type)).toContain('heatwave');
     expect(d.moods[d.activeAlerts[0].plantIds[0]]).toMatch(/stressed|thirsty/);
+  });
+});
+
+describe('briefKey', () => {
+  it('changes when the weather or place changes, not only the to-do list (QA)', async () => {
+    await boot();
+    const data = useAppStore.getState().data!;
+    const now = new Date('2026-12-01T09:30:00Z');
+    const key = (w: ReturnType<typeof buildScenarioSnapshot> | null, d = data) =>
+      briefKey(computeDashboard(d, w, now));
+    const normal = buildScenarioSnapshot('normal', LISBON, now);
+    const dry = buildScenarioSnapshot('dry_air', LISBON, now);
+    // Same (empty) items and alerts in all three, but different weather.
+    expect(key(null)).not.toBe(key(normal));
+    expect(key(normal)).not.toBe(key(dry));
+    expect(key(normal)).toBe(key(buildScenarioSnapshot('normal', LISBON, now)));
+    const moved = {
+      ...data,
+      settings: { ...data.settings, location: { ...LISBON, label: 'Porto, Portugal' } },
+    };
+    expect(key(normal, moved)).not.toBe(key(normal));
+  });
+});
+
+describe('importData', () => {
+  it('refuses a malformed export and leaves the garden untouched (QA)', async () => {
+    await boot();
+    await addPlant({
+      nickname: 'Basil',
+      species: { commonName: 'Basil', scientificName: 'Ocimum basilicum', source: 'ai' },
+      placement: basilPlacement,
+      newZoneName: 'Balcony',
+    });
+    const before = useAppStore.getState().data!;
+    await expect(useAppStore.getState().importData({ plants: [{ id: 'x', nickname: 'X' }] })).rejects.toThrow(
+      'plant 1 is incomplete',
+    );
+    expect(useAppStore.getState().data!.plants).toEqual(before.plants);
   });
 });

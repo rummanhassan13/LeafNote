@@ -148,6 +148,18 @@ describe('mockProfile', () => {
   });
 });
 
+describe('mock copy grammar', () => {
+  it('uses "an" before east-facing windows and "a" before the others', () => {
+    const east = mockProfile(profileReq({ placement: placement() }));
+    expect(east.summary).toContain('within a metre of an east-facing window');
+    expect(east.summary).not.toMatch(/\ba east/);
+    const south = mockProfile(
+      profileReq({ placement: placement({ window: { direction: 'S', distance: 'sill' } }) }),
+    );
+    expect(south.summary).toContain('on the sill of a south-facing window');
+  });
+});
+
 describe('mockIdentify', () => {
   it('always returns 3 distinct, sorted, schema-valid candidates', () => {
     for (let i = 0; i < 300; i++) {

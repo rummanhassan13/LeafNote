@@ -69,7 +69,7 @@
     "test:watch": "jest --watch",
     "export:web": "expo export -p web",
     "serve:web": "expo serve",
-    "test:e2e": "playwright test --trace off",
+    "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "private": true

@@ -25,6 +25,7 @@ import {
   setSoilReadingOp,
   type Operation,
 } from '@/data/actions';
+import { parseImport } from '@/data/importValidate';
 import { applyPatchToData } from '@/data/patch';
 
 import { getServices } from './services';
@@ -253,10 +254,9 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     async importData(raw) {
-      if (!raw || typeof raw !== 'object' || !Array.isArray((raw as AppData).plants)) {
-        throw new Error('That file doesn’t look like a Leafnote export.');
-      }
-      await repo().importAll(raw as AppData);
+      // Throws ImportError (user-facing message) before anything is replaced.
+      const parsed = parseImport(raw, (await repo().snapshot()).settings);
+      await repo().importAll(parsed);
       await sync();
       await get().refreshWeather();
     },

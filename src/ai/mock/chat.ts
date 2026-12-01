@@ -12,6 +12,7 @@ import {
   agoText,
   chunkText,
   daysBetween,
+  article,
   directionLabel,
   formatTemp,
   joinList,
@@ -273,7 +274,9 @@ function extractPlacement(n: string, plant: ChatPlant | null): PlacementPatch {
     patch.setting = 'indoor_window';
     labels.push(
       `${patch.window.distance === 'sill' ? 'on the sill of ' : 'near '}${
-        patch.window.direction !== 'unsure' ? `a ${directionLabel(patch.window.direction)}` : 'a'
+        patch.window.direction !== 'unsure'
+          ? `${article(directionLabel(patch.window.direction))} ${directionLabel(patch.window.direction)}`
+          : 'a'
       } window`,
     );
   }

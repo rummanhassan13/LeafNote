@@ -1,5 +1,7 @@
 /* Leafnote service worker — offline app shell + cached static assets.
  *
+ * - Install: precache the "/" shell, the bundles/fonts it links and every lazy route
+ *   chunk those bundles reference (re-checked after each online navigation).
  * - Navigations: network first; offline → cached page, else the cached "/" shell.
  * - Same-origin /_expo/static/**, /assets/** (incl. fonts), /icons/**, fonts:
  *   stale-while-revalidate (bundles are content-hashed, so this is safe).
@@ -8,10 +10,10 @@
  * Bump VERSION when this file's caching rules change; old caches are dropped
  * on activate.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `leafnote-shell-${VERSION}`;
 const RUNTIME_CACHE = `leafnote-runtime-${VERSION}`;
-const RUNTIME_MAX_ENTRIES = 80;
+const RUNTIME_MAX_ENTRIES = 120;
 const PRECACHE = [
   '/',
   '/manifest.json',
@@ -25,18 +27,52 @@ self.addEventListener('install', (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
-/** Shell files, plus the hashed bundles and fonts the "/" page links to (first visit works offline). */
+/** Lazily loaded route chunks are referenced from the entry bundle as quoted absolute paths. */
+const CHUNK_RE = /["'](\/_expo\/static\/js\/web\/[^"'\s]+\.js)["']/g;
+
+/** Shell files, then everything the "/" page needs (first visit works offline). */
 async function precache() {
   const shell = await caches.open(SHELL_CACHE);
   // One failed URL must not abort the install.
   await Promise.all(PRECACHE.map((url) => shell.add(url).catch(() => undefined)));
   const page = await shell.match('/');
-  if (!page) return;
-  const html = await page.text();
-  const urls = new Set();
-  for (const m of html.matchAll(/(?:src|href)="(\/(?:_expo\/static|assets)\/[^"]+)"/g)) urls.add(m[1]);
+  if (page) await warm(await page.text());
+}
+
+/**
+ * Caches the hashed bundles and fonts a page links to, plus every route chunk
+ * those bundles can lazy-load (e.g. `plants-<hash>.js`) — so offline works on
+ * every tab, not only the screens already opened. Runs at install and after
+ * each online navigation (a new deploy ships new hashes); cached files are skipped.
+ */
+async function warm(html) {
   const runtime = await caches.open(RUNTIME_CACHE);
-  await Promise.all([...urls].map((url) => runtime.add(url).catch(() => undefined)));
+  const ensure = async (url) => {
+    if (await runtime.match(url)) return;
+    await runtime.add(url).catch(() => undefined);
+  };
+  const linked = new Set();
+  for (const m of html.matchAll(/(?:src|href)="(\/(?:_expo\/static|assets)\/[^"]+)"/g)) linked.add(m[1]);
+  await Promise.all([...linked].map(ensure));
+
+  // Follow chunk references inside the bundles (breadth-first, each file once).
+  let queue = [...linked].filter((u) => u.endsWith('.js'));
+  const seen = new Set(queue);
+  while (queue.length) {
+    const found = [];
+    for (const url of queue) {
+      const res = await runtime.match(url);
+      if (!res) continue;
+      for (const m of (await res.text()).matchAll(CHUNK_RE)) {
+        if (!seen.has(m[1])) {
+          seen.add(m[1]);
+          found.push(m[1]);
+        }
+      }
+    }
+    await Promise.all(found.map(ensure));
+    queue = found;
+  }
 }
 
 self.addEventListener('activate', (event) => {
@@ -71,7 +107,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return; // AI endpoints: never cached
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirstPage(request));
+    event.respondWith(networkFirstPage(event, request));
     return;
   }
   if (isStaticAsset(url) || url.pathname === '/manifest.json') {
@@ -79,7 +115,7 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-async function networkFirstPage(request) {
+async function networkFirstPage(event, request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(request);
@@ -87,6 +123,13 @@ async function networkFirstPage(request) {
       const key = new URL(request.url);
       key.search = '';
       cache.put(key.href, response.clone());
+      event.waitUntil(
+        response
+          .clone()
+          .text()
+          .then(warm)
+          .catch(() => undefined),
+      );
     }
     return response;
   } catch (err) {

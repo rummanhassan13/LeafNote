@@ -10,6 +10,7 @@ import type {
   ISODate,
   Plant,
   PlantSchedule,
+  TemperatureUnit,
   WeatherSnapshot,
 } from '../types';
 import { formatTempRange } from '../units';
@@ -29,12 +30,12 @@ export function dueReason(schedule: PlantSchedule, plant: Plant, today: ISODate,
   return `it was last watered ${pluralDays(since)} ago`;
 }
 
-/** "31°/22°, dry, UV 9" (°C) from today's row; "" without weather. */
-export function weatherSummary(weather: WeatherSnapshot | null): string {
+/** "31°/22°, dry, UV 9" from today's row, in the user's units; "" without weather. */
+export function weatherSummary(weather: WeatherSnapshot | null, units: TemperatureUnit = 'C'): string {
   const day = weather?.daily.find((d) => d.date === weather.today);
   if (!day) return '';
   const sky = day.precipMm < 1 ? 'dry' : day.precipMm < 5 ? 'light rain' : 'rain';
-  const parts = [formatTempRange(day.tempMaxC, day.tempMinC), sky];
+  const parts = [formatTempRange(day.tempMaxC, day.tempMinC, units), sky];
   if (day.windGustMaxKmh >= 40) parts.push('windy');
   parts.push(`UV ${Math.round(day.uvIndexMax)}`);
   return parts.join(', ');
@@ -99,7 +100,7 @@ export function composeBriefInput(args: ComposeBriefInputArgs): BriefInput {
   return {
     date: today,
     locationLabel: data.settings.location?.label ?? '',
-    weatherSummary: weatherSummary(weather),
+    weatherSummary: weatherSummary(weather, data.settings.units),
     items: items.map(({ plantId, kind, reason }) => ({ plantId, kind, reason })),
     alerts: alerts
       .filter((a) => a.dismissedAt == null)
