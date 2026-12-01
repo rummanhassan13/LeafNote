@@ -54,6 +54,8 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled, selected }}
+      aria-disabled={disabled || undefined}
+      aria-pressed={selected}
       focusRadius={radii.pill}
       testID={testID}
       style={({ pressed }) => [

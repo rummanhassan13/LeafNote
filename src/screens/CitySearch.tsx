@@ -136,6 +136,7 @@ export function CitySearch({ onSelect, selected, autoFocus }: CitySearchProps) {
                   role="button"
                   accessibilityLabel={`Use ${loc.label}`}
                   accessibilityState={{ selected: active }}
+                  aria-current={active ? 'true' : undefined}
                   onPress={() => onSelect(loc)}
                   style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.paperSunken }]}
                   testID={`city-result-${i}`}

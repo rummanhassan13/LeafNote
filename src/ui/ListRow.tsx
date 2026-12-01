@@ -3,7 +3,6 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import * as haptics from './haptics';
 import { Icon, type IconName } from './icons';
-import { Switch } from './Switch';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { radii, spacing } from './tokens';
@@ -71,15 +70,7 @@ export function ListRow({
           {value}
         </Text>
       ) : null}
-      {hasSwitch ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Switch value={switchValue} onValueChange={onSwitchChange} disabled={disabled} />
-        </View>
-      ) : null}
+      {hasSwitch ? <SwitchTrack on={switchValue} /> : null}
       {showChevron ? <Icon name="chevron-right" size={18} color={colors.inkSubtle} /> : null}
     </>
   );
@@ -112,6 +103,8 @@ export function ListRow({
       accessibilityLabel={[label, description, value].filter(Boolean).join(', ')}
       accessibilityHint={accessibilityHint}
       accessibilityState={hasSwitch ? { checked: switchValue, disabled } : { disabled }}
+      aria-checked={hasSwitch ? switchValue : undefined}
+      aria-disabled={disabled || undefined}
       focusRadius={radii.sm}
       testID={testID}
       style={({ pressed }) => [
@@ -126,7 +119,35 @@ export function ListRow({
   );
 }
 
+/**
+ * Purely visual switch for switch rows: the row itself is the single labelled
+ * `role="switch"`, so the track carries no semantics or focus of its own.
+ */
+function SwitchTrack({ on }: { on: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      pointerEvents="none"
+      style={[styles.track, { backgroundColor: on ? colors.moss : colors.border }]}
+    >
+      <View
+        style={[
+          styles.thumb,
+          { backgroundColor: on ? colors.onMoss : colors.paperRaised },
+          on ? styles.thumbOn : null,
+        ]}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  track: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
+  thumb: { width: 20, height: 20, borderRadius: 10 },
+  thumbOn: { alignSelf: 'flex-end' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

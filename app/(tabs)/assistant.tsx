@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { ChatReceiptRow, chatSuggestions } from '@/screens/ChatParts';
+import { useTabLayout } from '@/screens/TabBar';
 import { useChatStore, useData } from '@/state';
 import { ChatBubble, Chip, EmptyState, IconButton, Screen, Text, TextField, spacing } from '@/ui';
 
@@ -11,6 +12,7 @@ function timeOf(iso: string): string {
 }
 
 export default function AssistantScreen() {
+  const layout = useTabLayout();
   const data = useData();
   const messages = useChatStore((s) => s.messages);
   const sending = useChatStore((s) => s.sending);
@@ -64,6 +66,8 @@ export default function AssistantScreen() {
   return (
     <Screen
       edges={['top']}
+      align={layout.align}
+      gutter={layout.gutter}
       scroll={false}
       eyebrow="Assistant"
       title="Ask about your plants"
@@ -93,9 +97,12 @@ export default function AssistantScreen() {
           <View style={styles.empty}>
             <EmptyState
               illustration="chat"
-              title="Tell it, or ask it."
-              body="Log care in plain words, move a plant, or ask why a leaf looks wrong. Every change shows a receipt you can undo."
+              title="“Watered the basil.” That’s all it takes."
+              body="Log care in plain words, move a plant, or ask why a leaf looks wrong. Every change comes with a receipt you can undo."
             />
+            <Text variant="overline" tone="muted" style={styles.try}>
+              Try one
+            </Text>
             <View style={styles.suggestions} role="list" accessibilityLabel="Suggestions">
               {suggestions.map((s, i) => (
                 <Chip
@@ -142,6 +149,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { paddingBottom: spacing.lg, flexGrow: 1 },
   empty: { gap: spacing.md },
+  try: { marginTop: spacing.sm },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   composer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   input: { flex: 1 },

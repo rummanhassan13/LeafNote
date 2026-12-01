@@ -27,6 +27,8 @@ export function Switch({ value, onValueChange, accessibilityLabel, disabled, sty
       accessibilityLabel={accessibilityLabel}
       role="switch"
       accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      aria-disabled={disabled || undefined}
       trackColor={{ false: colors.border, true: colors.moss }}
       thumbColor={Platform.OS === 'android' ? (value ? colors.paperRaised : colors.paper) : undefined}
       ios_backgroundColor={colors.border}

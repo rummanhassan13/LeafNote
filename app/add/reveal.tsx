@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { localDate, relativeDay } from '@/core';
-import { AddHeader } from '@/screens/AddHeader';
+import { AddHeader, addColumn } from '@/screens/AddHeader';
 import { useCloseAddFlow } from '@/screens/addDraft';
 import { capitalise } from '@/screens/format';
 import { Tips } from '@/screens/PlantParts';
@@ -19,7 +19,7 @@ import {
   SectionHeader,
   Stat,
   Text,
-  formatTemp,
+  toDisplayTemp,
   lightLevelLabels,
   radii,
   spacing,
@@ -40,7 +40,7 @@ export default function RevealScreen() {
 
   if (!view || !data || !dashboard) {
     return (
-      <Screen top={<AddHeader step={5} back={false} />}>
+      <Screen contentContainerStyle={addColumn} top={<AddHeader step={5} back={false} />}>
         <EmptyState title="That plant isn’t here any more." action={{ label: 'Close', onPress: close }} />
       </Screen>
     );
@@ -72,7 +72,11 @@ export default function RevealScreen() {
   const enter = (delay: number) => (motion ? FadeInDown.delay(delay).duration(420) : undefined);
 
   return (
-    <Screen top={<AddHeader step={5} back={false} />} testID="add-reveal-screen">
+    <Screen
+      contentContainerStyle={addColumn}
+      top={<AddHeader step={5} back={false} />}
+      testID="add-reveal-screen"
+    >
       <Animated.View entering={enter(0)} style={styles.hero}>
         <PlantPhoto
           uri={plant.photoUris[0]}
@@ -100,7 +104,7 @@ export default function RevealScreen() {
               <Stat value={schedule.intervalDays} unit="d" label="Between drinks" tone="moss" />
             ) : null}
             <Stat
-              value={`${formatTemp(profile.idealTempC.min, units, false)}–${formatTemp(profile.idealTempC.max, units, false)}`}
+              value={`${toDisplayTemp(profile.idealTempC.min, units)}–${toDisplayTemp(profile.idealTempC.max, units)}`}
               unit={`°${units}`}
               label="Comfortable"
             />
@@ -174,7 +178,7 @@ export default function RevealScreen() {
 
 const styles = StyleSheet.create({
   hero: { gap: spacing.xl, marginTop: spacing.md, marginBottom: spacing.xl },
-  photo: { width: '78%', aspectRatio: 4 / 5, maxHeight: 420, borderRadius: radii.xl },
+  photo: { width: '100%', aspectRatio: 4 / 5, maxHeight: 420, borderRadius: radii.xl },
   heroText: { gap: spacing.sm },
   section: { gap: spacing.md, marginBottom: spacing.xxl },
   summary: { fontSize: 18, lineHeight: 28 },

@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { pickPlantPhoto, PhotoPermissionError, type PhotoSource } from '@/data/photos';
-import { AddHeader } from '@/screens/AddHeader';
+import { AddHeader, addColumn } from '@/screens/AddHeader';
 import { SAMPLE_PHOTOS, samplePhoto, useAddDraft, type DraftPhoto } from '@/screens/addDraft';
 import { Button, Divider, PlantPhoto, Screen, Text, Touchable, radii, spacing, useTheme } from '@/ui';
 
@@ -40,7 +40,11 @@ export default function AddPhotoScreen() {
   };
 
   return (
-    <Screen top={<AddHeader step={1} back={false} />} testID="add-photo-screen">
+    <Screen
+      contentContainerStyle={addColumn}
+      top={<AddHeader step={1} back={false} />}
+      testID="add-photo-screen"
+    >
       <View style={styles.head}>
         <Text variant="display">Who’s joining?</Text>
         <Text variant="body" tone="muted" style={styles.lede}>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { Location, TemperatureUnit } from '@/core';
@@ -41,6 +41,9 @@ export default function OnboardingScreen() {
   const [briefTime, setBriefTime] = useState('08:00');
   const [units, setUnits] = useState<TemperatureUnit>(guessUnits);
   const [busy, setBusy] = useState<'demo' | 'finish' | 'notify' | null>(null);
+  const { width } = useWindowDimensions();
+  // Wide welcome: words left, the window illustration right, centred in the viewport.
+  const wideWelcome = step === 0 && width >= 960;
 
   const finish = async (notificationsEnabled: boolean) => {
     setBusy('finish');
@@ -100,39 +103,45 @@ export default function OnboardingScreen() {
   const entering = motion ? FadeIn.duration(320) : undefined;
 
   return (
-    <Screen top={back} testID="onboarding-screen">
-      <Animated.View key={step} entering={entering} style={styles.flex}>
+    <Screen
+      top={back}
+      contentContainerStyle={wideWelcome ? styles.wideScreen : undefined}
+      testID="onboarding-screen"
+    >
+      <Animated.View key={step} entering={entering} style={[styles.flex, wideWelcome && styles.wideCenter]}>
         {step === 0 ? (
-          <View style={styles.welcome}>
-            <View style={styles.art}>
-              <Onboarding width={300} />
+          <View style={[styles.welcome, wideWelcome && styles.welcomeWide]}>
+            <View style={[styles.art, wideWelcome && styles.artWide]}>
+              <Onboarding width={wideWelcome ? 400 : 300} />
             </View>
-            <Text variant="overline" tone="moss">
-              Leafnote
-            </Text>
-            <Text variant="display" style={styles.promise}>
-              The right care for each plant, in its spot, in today’s weather.
-            </Text>
-            <Text variant="body" tone="muted" style={styles.lede}>
-              Snap a plant, tell us where it lives, and get a short morning note on who needs water — and who
-              doesn’t, because it rained.
-            </Text>
-            <View style={styles.actions}>
-              <Button
-                label="Set up"
-                size="lg"
-                icon="arrow-right"
-                iconPosition="end"
-                onPress={() => setStep(1)}
-                testID="onboarding-start"
-              />
-              <Button
-                label="Explore with demo plants"
-                variant="ghost"
-                loading={busy === 'demo'}
-                onPress={() => void explore()}
-                testID="onboarding-demo"
-              />
+            <View style={[styles.welcomeText, wideWelcome && styles.welcomeTextWide]}>
+              <Text variant="overline" tone="moss">
+                Leafnote
+              </Text>
+              <Text variant="display" style={[styles.promise, wideWelcome && styles.promiseWide]}>
+                The right care for each plant, in its spot, in today’s weather.
+              </Text>
+              <Text variant="body" tone="muted" style={styles.lede}>
+                Snap a plant, tell us where it lives, and get a short morning note on who needs water — and
+                who doesn’t, because it rained.
+              </Text>
+              <View style={styles.actions}>
+                <Button
+                  label="Set up"
+                  size="lg"
+                  icon="arrow-right"
+                  iconPosition="end"
+                  onPress={() => setStep(1)}
+                  testID="onboarding-start"
+                />
+                <Button
+                  label="Explore with demo plants"
+                  variant="ghost"
+                  loading={busy === 'demo'}
+                  onPress={() => void explore()}
+                  testID="onboarding-demo"
+                />
+              </View>
             </View>
           </View>
         ) : step === 1 ? (
@@ -257,7 +266,14 @@ const styles = StyleSheet.create({
   dot: { height: 6, borderRadius: 3 },
   spacer: { width: 44 },
   welcome: { gap: spacing.md, paddingTop: spacing.lg },
+  welcomeWide: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.huge, paddingTop: 0 },
+  welcomeText: { gap: spacing.md },
+  welcomeTextWide: { flex: 1 },
   art: { marginLeft: -spacing.md, marginBottom: spacing.lg },
+  artWide: { marginLeft: 0, marginBottom: 0 },
+  wideScreen: { maxWidth: 1080, flexGrow: 1 },
+  promiseWide: { fontSize: 54, lineHeight: 60, letterSpacing: -1.2 },
+  wideCenter: { justifyContent: 'center', paddingBottom: spacing.huge },
   promise: { maxWidth: 560 },
   lede: { maxWidth: 480 },
   actions: {

@@ -99,11 +99,11 @@ export function DueItem({
     <Button
       key="snooze"
       label="Snooze"
-      icon="snooze"
       size="sm"
       variant="ghost"
       haptic="tick"
       onPress={onSnooze}
+      style={styles.snooze}
       accessibilityLabel={`Snooze ${nickname} until tomorrow`}
       testID={`snooze-${plantId}`}
     />
@@ -179,6 +179,7 @@ const styles = StyleSheet.create({
   reason: { flexDirection: 'row', gap: spacing.xs + 2, alignItems: 'flex-start', marginTop: 2 },
   reasonIcon: { marginTop: 3 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  snooze: { marginLeft: 'auto', paddingHorizontal: spacing.sm },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
 });

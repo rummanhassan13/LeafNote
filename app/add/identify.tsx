@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 
 import type { SpeciesCandidate } from '@/ai';
 import { findSpecies } from '@/ai/mock';
-import { AddHeader } from '@/screens/AddHeader';
+import { AddHeader, addColumn } from '@/screens/AddHeader';
 import { speciesSuggestions, useAddDraft } from '@/screens/addDraft';
 import { identifyPhoto } from '@/state';
 import {
@@ -75,7 +75,7 @@ export default function IdentifyScreen() {
   const suggestions = speciesSuggestions(query);
 
   return (
-    <Screen top={<AddHeader step={2} />} testID="add-identify-screen">
+    <Screen contentContainerStyle={addColumn} top={<AddHeader step={2} />} testID="add-identify-screen">
       <View style={styles.head}>
         {photo ? <PlantPhoto uri={photo.uri} style={styles.photo} accessibilityLabel="Your photo" /> : null}
         <View style={styles.headText}>
@@ -113,6 +113,7 @@ export default function IdentifyScreen() {
                 key={`${c.scientificName}-${i}`}
                 role="radio"
                 accessibilityState={{ selected, checked: selected }}
+                aria-checked={selected}
                 accessibilityLabel={`${c.commonName}, ${c.scientificName}. ${confidenceLabel(c.confidence)}, ${pct} percent`}
                 onPress={() => {
                   setPicked(i);

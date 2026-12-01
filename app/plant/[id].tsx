@@ -498,6 +498,8 @@ function ManageRow({
       role="button"
       accessibilityLabel={`${label}. ${detail}`}
       accessibilityState={{ disabled, busy: disabled }}
+      aria-disabled={disabled || undefined}
+      aria-busy={disabled || undefined}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.manage, pressed && { backgroundColor: colors.paperSunken }]}
@@ -520,7 +522,7 @@ function ManageRow({
 const styles = StyleSheet.create({
   headerArea: { gap: spacing.xl, marginBottom: spacing.xxl },
   headerRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  heroWrap: { marginRight: spacing.xxl },
+  heroWrap: {},
   heroWide: { flex: 5, marginRight: 0 },
   hero: { width: '100%', aspectRatio: 4 / 5, maxHeight: 460, borderRadius: radii.xl },
   heroImageWide: { aspectRatio: 3 / 4 },

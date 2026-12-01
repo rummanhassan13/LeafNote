@@ -36,6 +36,8 @@ export interface ScreenProps {
   /** Horizontal padding (default 20). */
   gutter?: number;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Horizontal placement of the content column: centred (default) or against the start edge (beside a nav rail). */
+  align?: 'center' | 'start';
   /** Use the display size title (default) or the smaller `title` size. */
   titleSize?: 'display' | 'title';
   testID?: string;
@@ -59,6 +61,7 @@ export function Screen({
   gutter = spacing.gutter,
   contentContainerStyle,
   titleSize = 'display',
+  align = 'center',
   testID,
 }: ScreenProps) {
   const { colors } = useTheme();
@@ -91,7 +94,7 @@ export function Screen({
       </View>
     ) : null;
 
-  const inner = [styles.inner, { paddingHorizontal: gutter }];
+  const inner = [styles.inner, { paddingHorizontal: gutter }, align === 'start' && styles.start];
 
   const body = scroll ? (
     <ScrollView
@@ -147,6 +150,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   inner: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' },
+  start: { alignSelf: 'flex-start' },
   header: { marginBottom: spacing.xl, gap: spacing.md },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   headerText: { flex: 1, gap: spacing.xs + 2 },

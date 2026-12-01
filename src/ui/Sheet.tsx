@@ -43,6 +43,8 @@ const CLOSE_VELOCITY = 0.9;
  * Modal bottom sheet: springs up, backdrop fades, closes by swipe-down on the
  * header, backdrop tap, the close button or Android back / Escape on web.
  */
+const FLOAT_MIN_WIDTH = 760;
+
 export function Sheet({
   visible,
   onClose,
@@ -57,7 +59,9 @@ export function Sheet({
 }: SheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
+  // On wide screens the sheet floats as a centred card instead of hugging the bottom edge.
+  const floating = winW >= FLOAT_MIN_WIDTH;
   const motionEnabled = useMotionEnabled();
   const translateY = useSharedValue(winH);
   const backdrop = useSharedValue(0);
@@ -126,7 +130,7 @@ export function Sheet({
       onRequestClose={onClose}
       testID={testID}
     >
-      <View style={styles.root}>
+      <View style={[styles.root, floating && styles.rootFloating]}>
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]}
@@ -145,17 +149,18 @@ export function Sheet({
           accessibilityLabel={accessibilityLabel ?? title}
           style={[
             styles.sheet,
+            floating && styles.sheetFloating,
             {
               backgroundColor: colors.paperRaised,
               borderColor: colors.hairline,
               maxHeight: winH * maxHeightRatio,
-              paddingBottom: Math.max(insets.bottom, spacing.lg),
+              paddingBottom: floating ? spacing.lg : Math.max(insets.bottom, spacing.lg),
             },
             sheetStyle,
           ]}
         >
-          <View {...pan.panHandlers} style={styles.header}>
-            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+          <View {...pan.panHandlers} style={[styles.header, floating && styles.headerFloating]}>
+            {floating ? null : <View style={[styles.handle, { backgroundColor: colors.border }]} />}
             {title || !hideCloseButton ? (
               <View style={styles.titleRow}>
                 <View style={styles.titles}>
@@ -188,6 +193,7 @@ export function Sheet({
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
+  rootFloating: { justifyContent: 'center', padding: spacing.xl },
   sheet: {
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
@@ -198,6 +204,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     ...(Platform.OS === 'web' ? { boxShadow: '0px -8px 40px rgba(0, 0, 0, 0.12)' } : null),
   },
+  sheetFloating: {
+    borderRadius: radii.xl,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    maxWidth: 560,
+    ...(Platform.OS === 'web' ? { boxShadow: '0px 16px 48px rgba(0, 0, 0, 0.18)' } : null),
+  },
+  headerFloating: { paddingTop: spacing.xl },
   header: { paddingTop: spacing.sm, paddingHorizontal: spacing.gutter, paddingBottom: spacing.md },
   handle: {
     width: 36,

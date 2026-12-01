@@ -178,10 +178,12 @@ export interface ReceiptHostProps {
   children: ReactNode;
   /** Extra space above the bottom safe area, e.g. a tab bar height. */
   bottomOffset?: number;
+  /** Space taken by a left navigation rail, so receipts centre on the content. */
+  leftOffset?: number;
 }
 
 /** Renders the latest receipt floating above content at the bottom of the screen. */
-export function ReceiptHost({ children, bottomOffset = 0 }: ReceiptHostProps) {
+export function ReceiptHost({ children, bottomOffset = 0, leftOffset = 0 }: ReceiptHostProps) {
   const insets = useSafeAreaInsets();
   const motionEnabled = useMotionEnabled();
   const [current, setCurrent] = useState<ReceiptEntry | null>(null);
@@ -206,7 +208,10 @@ export function ReceiptHost({ children, bottomOffset = 0 }: ReceiptHostProps) {
           entering={motionEnabled ? FadeInDown.duration(motion.duration.base) : undefined}
           exiting={motionEnabled ? FadeOutDown.duration(motion.duration.fast) : undefined}
           pointerEvents="box-none"
-          style={[styles.host, { bottom: insets.bottom + bottomOffset + spacing.md }]}
+          style={[
+            styles.host,
+            { bottom: insets.bottom + bottomOffset + spacing.md, left: spacing.lg + leftOffset },
+          ]}
         >
           <Receipt
             label={current.label}

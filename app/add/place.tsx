@@ -1,12 +1,29 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 
-import { AddHeader } from '@/screens/AddHeader';
+import { AddHeader, addColumn } from '@/screens/AddHeader';
 import { useAddDraft } from '@/screens/addDraft';
 import { PlacementQuiz, type PlacementQuizResult } from '@/screens/PlacementQuiz';
 import { addPlant, useData } from '@/state';
-import { Button, PlantPhoto, Screen, Text, radii, spacing, useTheme } from '@/ui';
+import {
+  Button,
+  Icon,
+  PlantPhoto,
+  Screen,
+  Skeleton,
+  Text,
+  radii,
+  spacing,
+  useTheme,
+  type IconName,
+} from '@/ui';
+
+const STEPS: { icon: IconName; label: string }[] = [
+  { icon: 'sun', label: 'Reading the light in its spot' },
+  { icon: 'pot', label: 'Sizing up the pot' },
+  { icon: 'partly', label: 'Checking this week’s weather' },
+];
 
 export default function PlaceScreen() {
   const { colors } = useTheme();
@@ -43,7 +60,11 @@ export default function PlaceScreen() {
 
   if (generating || error) {
     return (
-      <Screen top={<AddHeader step={4} back={!generating} />} testID="add-generating">
+      <Screen
+        contentContainerStyle={addColumn}
+        top={<AddHeader step={4} back={!generating} />}
+        testID="add-generating"
+      >
         <View style={styles.generating}>
           {photo ? <PlantPhoto uri={photo.uri} style={styles.photo} /> : null}
           <Text variant="display">{error ? 'Hmm.' : `Getting to know ${name}…`}</Text>
@@ -53,7 +74,23 @@ export default function PlaceScreen() {
           {error ? (
             <Button label="Try again" icon="refresh" onPress={() => last && void create(last)} />
           ) : (
-            <ActivityIndicator color={colors.moss} style={styles.spinner} />
+            <View
+              style={[styles.steps, { borderColor: colors.hairline }]}
+              role="progressbar"
+              accessibilityLabel="Writing the care plan"
+              accessibilityState={{ busy: true }}
+              aria-busy
+            >
+              {STEPS.map((st) => (
+                <View key={st.label} style={styles.step}>
+                  <Icon name={st.icon} size={18} color={colors.mossInk} />
+                  <Text variant="bodySmall" tone="muted" style={styles.stepLabel}>
+                    {st.label}
+                  </Text>
+                  <Skeleton width={56} height={6} radius={3} />
+                </View>
+              ))}
+            </View>
           )}
         </View>
       </Screen>
@@ -61,7 +98,7 @@ export default function PlaceScreen() {
   }
 
   return (
-    <Screen top={<AddHeader step={4} />} testID="add-place-screen">
+    <Screen contentContainerStyle={addColumn} top={<AddHeader step={4} />} testID="add-place-screen">
       <View style={styles.quiz}>
         <PlacementQuiz
           zones={data.zones}
@@ -80,5 +117,13 @@ const styles = StyleSheet.create({
   generating: { gap: spacing.lg, marginTop: spacing.xxl },
   photo: { width: 120, height: 150, borderRadius: radii.lg, marginBottom: spacing.md },
   lede: { maxWidth: 440 },
-  spinner: { alignSelf: 'flex-start', marginTop: spacing.md },
+  steps: {
+    marginTop: spacing.sm,
+    maxWidth: 440,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.md,
+    gap: spacing.md,
+  },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  stepLabel: { flex: 1 },
 });

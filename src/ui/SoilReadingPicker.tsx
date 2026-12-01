@@ -60,6 +60,7 @@ export function SoilReadingPicker({
               role="radio"
               accessibilityLabel={`${m.label}. ${m.hint}`}
               accessibilityState={{ selected, checked: selected }}
+              aria-checked={selected}
               onPress={() => {
                 haptics.tick();
                 onSelect(r);

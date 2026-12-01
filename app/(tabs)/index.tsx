@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, RefreshControl, StyleSheet, View } from 'react-native';
+import { Platform, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 
 import { addDaysToDate, type Id } from '@/core';
@@ -7,6 +7,7 @@ import { DEMO_LOCATION } from '@/data/seed';
 import { DueItem } from '@/screens/DueItem';
 import { dueStatusLabel, greeting, localHour, longDate, nextDate, reasonFor } from '@/screens/format';
 import { useQuickCare } from '@/screens/QuickCare';
+import { RAIL_WIDTH, useTabLayout } from '@/screens/TabBar';
 import { BriefBlock, InboxSheet, SkipRow, UpcomingRow, WeatherBlock } from '@/screens/TodayParts';
 import { useAppStore, useBrief, useDashboard, useData, useWeather } from '@/state';
 import {
@@ -21,6 +22,9 @@ import {
   spacing,
   useTheme,
 } from '@/ui';
+
+/** Content width from which Today splits into plants + weather columns. */
+const WIDE_MIN = 900;
 
 function openPlant(id: Id) {
   router.push({ pathname: '/plant/[id]', params: { id } });
@@ -38,6 +42,10 @@ export default function TodayScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [loadingDemo, setLoadingDemo] = useState(false);
+  const { width } = useWindowDimensions();
+  const layout = useTabLayout();
+  // Two columns (plants left, weather right) once the content area is roomy enough.
+  const twoCol = layout.rail && width - RAIL_WIDTH - (layout.gutter ?? spacing.gutter) * 2 >= WIDE_MIN;
 
   if (!data || !dashboard) return <Screen edges={['top']} testID="today-screen" />;
 
@@ -90,7 +98,7 @@ export default function TodayScreen() {
 
   if (active.length === 0) {
     return (
-      <Screen edges={['top']} testID="today-screen" top={header}>
+      <Screen edges={['top']} align={layout.align} gutter={layout.gutter} testID="today-screen" top={header}>
         <EmptyState
           illustration="plants"
           title="Your windowsill is waiting."
@@ -121,17 +129,8 @@ export default function TodayScreen() {
 
   const greetingLine = `${greeting(localHour(new Date(clock), tz))}.`;
 
-  return (
-    <Screen
-      edges={['top']}
-      testID="today-screen"
-      top={header}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.moss} />
-      }
-    >
-      <BriefBlock brief={brief} greetingLine={greetingLine} />
-
+  const aside = (
+    <>
       <WeatherBlock
         weather={weather}
         units={settings.units}
@@ -158,7 +157,11 @@ export default function TodayScreen() {
           ))}
         </View>
       ) : null}
+    </>
+  );
 
+  const main = (
+    <>
       <View style={styles.section}>
         <SectionHeader
           title="Needs you today"
@@ -188,12 +191,12 @@ export default function TodayScreen() {
             );
           })
         ) : (
-          <View style={styles.allDone} testID="all-done">
-            <AllDone width={148} />
+          <View style={[styles.allDone, { borderColor: colors.hairline }]} testID="all-done">
+            <AllDone width={96} />
             <View style={styles.allDoneText}>
-              <Text variant="heading">Nothing to water today.</Text>
-              <Text variant="body" tone="muted">
-                Everyone’s comfortable. Enjoy the quiet — we’ll tell you when someone’s thirsty.
+              <Text variant="label">All watered.</Text>
+              <Text variant="bodySmall" tone="muted">
+                Everyone’s comfortable. We’ll tell you when someone’s thirsty.
               </Text>
             </View>
           </View>
@@ -247,6 +250,34 @@ export default function TodayScreen() {
           </View>
         </View>
       ) : null}
+    </>
+  );
+
+  return (
+    <Screen
+      edges={['top']}
+      testID="today-screen"
+      top={header}
+      align={layout.align}
+      gutter={layout.gutter}
+      contentContainerStyle={twoCol ? styles.wide : undefined}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.moss} />
+      }
+    >
+      <BriefBlock brief={brief} greetingLine={greetingLine} />
+
+      {twoCol ? (
+        <View style={styles.columns}>
+          <View style={styles.main}>{main}</View>
+          <View style={styles.aside}>{aside}</View>
+        </View>
+      ) : (
+        <>
+          {aside}
+          {main}
+        </>
+      )}
 
       {care.sheet}
       <InboxSheet
@@ -270,12 +301,17 @@ const styles = StyleSheet.create({
   },
   dot: { position: 'absolute', top: 10, right: 10, width: 8, height: 8, borderRadius: 4 },
   section: { gap: spacing.md, marginBottom: spacing.xxl },
+  wide: { maxWidth: 1040 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xxxl },
+  main: { flex: 1, minWidth: 0 },
+  aside: { width: 340 },
   allDone: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
-    flexWrap: 'wrap',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  allDoneText: { flex: 1, minWidth: 200, gap: spacing.xs },
+  allDoneText: { flex: 1, gap: 2 },
 });

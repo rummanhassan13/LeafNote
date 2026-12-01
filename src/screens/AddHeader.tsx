@@ -46,3 +46,6 @@ const styles = StyleSheet.create({
   spacer: { width: 44 },
   label: { textTransform: 'uppercase', letterSpacing: 1 },
 });
+
+/** The add flow is a short form: keep it to a narrow, centred column on wide screens. */
+export const addColumn = StyleSheet.create({ column: { maxWidth: 600 } }).column;

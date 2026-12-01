@@ -91,6 +91,8 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
+      aria-disabled={inactive || undefined}
+      aria-busy={loading || undefined}
       focusRadius={radii.md}
       hitSlop={size === 'sm' ? 8 : 4}
       testID={testID}

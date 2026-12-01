@@ -80,6 +80,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected, checked: selected }}
+            aria-checked={selected}
             onPress={() => {
               if (selected) return;
               haptics.tick();

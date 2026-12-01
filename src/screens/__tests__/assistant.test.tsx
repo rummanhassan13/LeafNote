@@ -18,7 +18,7 @@ describe('Assistant', () => {
         <AssistantScreen />
       </ThemeProvider>,
     );
-    expect(screen.getByText('Tell it, or ask it.')).toBeTruthy();
+    expect(screen.getByText('“Watered the basil.” That’s all it takes.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('assistant-input'), 'Watered all balcony plants');
     await fireEvent.press(screen.getByTestId('assistant-send'));
     expect(await screen.findByTestId('receipt-undo')).toBeTruthy();

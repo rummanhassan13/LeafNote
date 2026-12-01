@@ -156,3 +156,22 @@ One line each: decision — reason.
 - Heavy-rain alerts apply only to rain-exposed spots (outdoor ground/pot), matching the rain-credit rule — a covered balcony plant was told "skip watering" while also listed as due.
 - Cold snap = below the plant's ideal minimum AND (a night ≤ 5 °C OR ≥ 3 °C below the previous 3 nights' mean) — a mild winter's chronic 9–11 °C lows raised a "cold snap" every day.
 - AI alert-copy requests carry the user's units; metrics stay in °C on the wire.
+
+## design-review
+
+- Wide layouts (≥ 1000 px window) move the tabs into a 232 px left rail with the sprout wordmark (`tabBarPosition: 'left'`, same `tab-*` testIDs); tab screens then sit against the rail (`Screen align="start"`, 40 px gutter) instead of a phone column floating in the middle.
+- Today splits into plants (left) + weather/alerts (right, 340 px) when the content area is ≥ 900 px; Plants gets an editorial index layout (spot name in a 196 px left column, 2–4 card columns) from 860 px of content.
+- Onboarding welcome goes two-column (words left, larger illustration right, 54 px promise) from 960 px; the add flow keeps a 600 px form column on desktop.
+- Sheets float as centred cards (all corners rounded, no grab handle) from 760 px wide; bottom sheets stay on phones.
+- Receipts are offset by the tab bar only on tab routes and centre on the content beside the rail (`ReceiptHost leftOffset`).
+- AlertCard is a severity-tinted slip (claySoft / dangerSoft / waterSoft, ringed icon, hairline before the metric) instead of a white card with a coloured left stripe — the stripe read as generic; severity is still a word + icon.
+- Due cards: Snooze is a text-only ghost pushed to the row's end, so Watered / Check soil / Snooze fit one row at 390 px instead of wrapping.
+- "All watered" state on Today is a compact ruled row (small illustration + one line), because the brief headline already says nothing is due.
+- Plant page and reveal photos run the full column width (the 78 %/right-margin asymmetry read as a layout bug, not intent).
+- Open-Meteo CC BY 4.0 attribution: a quiet underlined caption under the forecast and in Settings' About, opening open-meteo.com (`WeatherCredit` in `TodayParts`).
+- Web a11y: every `accessibilityState` is mirrored in ARIA (`aria-checked` radios/switches/chip-radios, `aria-pressed` toggle chips/icon buttons, `aria-selected` tabs, `aria-expanded` problems/archived, `aria-disabled`/`aria-busy` buttons) — react-native-web 0.21 ignores accessibilityState.
+- Switch rows render a drawn, aria-hidden track instead of a nested RN `Switch`, so the row is the one labelled `role="switch"`.
+- Archived plants live in a collapsed "Archived · n" section at the bottom of Plants (`archived-toggle`, `archived-plant-<id>`) — the only way back to Restore once the Undo receipt is gone.
+- Generating step shows three named stages with pulsing bars (static under reduced motion) instead of a lone spinner.
+- Settings: Temperature/Appearance rows get icons so all labels share one left edge; the system theme option reads "Auto" (a11y label "Match system") so it never truncates at 390 px.
+- README screenshots (`docs/screenshots/`) are taken from the dev server with Open-Meteo stubbed by the recorded Lisbon fixture shifted to today, demo loaded, then the browser clock advanced 2 days so Basil is genuinely due.

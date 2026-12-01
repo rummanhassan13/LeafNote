@@ -64,21 +64,20 @@ function formatMetric(metric: AlertCardData['metric'], units: TemperatureUnit): 
   return `${v}${metric.unit.startsWith('%') || metric.unit.startsWith('°') ? '' : ' '}${metric.unit}`;
 }
 
-/** Weather alert: clay accent rule, type icon, severity in words, metric, advice. */
+/**
+ * Weather alert: a tinted slip (severity tint, no side stripe), type icon,
+ * severity in words, metric, advice. Never colour alone: the word is always there.
+ */
 export function AlertCard({ alert, onDismiss, units = 'C', style, testID }: AlertCardProps) {
   const { colors } = useTheme();
   const s = severityStyle(colors, alert.severity);
   const metric = formatMetric(alert.metric, units);
   return (
-    <View
-      style={[styles.card, { backgroundColor: colors.paperRaised, borderColor: colors.hairline }, style]}
-      testID={testID}
-    >
-      <View style={[styles.rule, { backgroundColor: s.accent }]} />
+    <View style={[styles.card, { backgroundColor: s.soft }, style]} testID={testID}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <View style={[styles.iconWell, { backgroundColor: s.soft }]}>
-            <Icon name={alertTypeIcon[alert.type]} size={22} color={colors.ink} />
+          <View style={[styles.iconWell, { backgroundColor: colors.paperRaised, borderColor: s.accent }]}>
+            <Icon name={alertTypeIcon[alert.type]} size={22} color={s.ink} />
           </View>
           <View style={styles.headText}>
             <View style={styles.severity}>
@@ -102,6 +101,7 @@ export function AlertCard({ alert, onDismiss, units = 'C', style, testID }: Aler
         <Text variant="body" tone="muted">
           {alert.message}
         </Text>
+        <View style={[styles.rule, { backgroundColor: colors.hairline }]} />
         <View style={styles.metric} accessible accessibilityLabel={`${alert.metric.label}: ${metric}`}>
           <Text variant="caption" tone="muted">
             {alert.metric.label}
@@ -114,7 +114,7 @@ export function AlertCard({ alert, onDismiss, units = 'C', style, testID }: Aler
           <View style={styles.advice} role="list">
             {alert.advice.map((line) => (
               <View key={line} style={styles.adviceRow} role="listitem">
-                <Icon name="check" size={16} color={colors.moss} style={styles.bullet} />
+                <Icon name="check" size={16} color={colors.mossInk} style={styles.bullet} />
                 <Text variant="bodySmall" style={styles.flex}>
                   {line}
                 </Text>
@@ -133,16 +133,18 @@ export function AlertCard({ alert, onDismiss, units = 'C', style, testID }: Aler
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  rule: { width: 4 },
-  content: { flex: 1, padding: spacing.lg, gap: spacing.md },
+  card: { borderRadius: radii.lg, overflow: 'hidden' },
+  rule: { height: StyleSheet.hairlineWidth },
+  content: { padding: spacing.lg + 2, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  iconWell: { width: 40, height: 40, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  iconWell: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headText: { flex: 1, gap: 2 },
   severity: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   severityText: { textTransform: 'uppercase', letterSpacing: 0.8 },

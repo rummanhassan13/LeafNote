@@ -132,7 +132,7 @@ export function CarePlan({ profile, units }: { profile: PlantProfile; units: Tem
         </View>
       </View>
       <PlanRow
-        label="Comfortable"
+        label="Temp"
         value={`${formatTemp(profile.idealTempC.min, units)} – ${formatTemp(profile.idealTempC.max, units)}`}
       />
       <Divider />
@@ -200,6 +200,7 @@ export function Problems({ problems }: { problems: CommonProblem[] }) {
             <Touchable
               role="button"
               accessibilityState={{ expanded }}
+              aria-expanded={expanded}
               accessibilityLabel={p.symptom}
               accessibilityHint={expanded ? 'Hides the cause and fix' : 'Shows the likely cause and fix'}
               onPress={() => setOpen(expanded ? null : i)}
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   planRow: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.xs },
-  planLabel: { width: 92, paddingTop: 2, textTransform: 'uppercase', letterSpacing: 0.8 },
+  planLabel: { width: 100, paddingTop: 2, textTransform: 'uppercase', letterSpacing: 0.8 },
   tips: { gap: spacing.lg },
   tip: { flexDirection: 'row', gap: spacing.md, alignItems: 'baseline' },
   tipNum: { width: 28 },

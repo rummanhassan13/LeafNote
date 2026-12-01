@@ -2,7 +2,7 @@
  * Pieces of the Today screen: brief header, weather block, quiet lists and the
  * web notification inbox.
  */
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Brief, InboxItem, Plant, PlantSchedule, TemperatureUnit } from '@/core';
 import type { WeatherState } from '@/state';
@@ -100,7 +100,28 @@ export function WeatherBlock({
       ) : loading ? (
         <Skeleton height={112} radius={radii.lg} />
       ) : null}
+      {weather ? <WeatherCredit style={styles.creditRight} /> : null}
     </View>
+  );
+}
+
+const OPEN_METEO_URL = 'https://open-meteo.com';
+
+/** Open-Meteo's CC BY 4.0 attribution: a quiet caption that opens open-meteo.com. */
+export function WeatherCredit({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <Touchable
+      role="link"
+      accessibilityLabel="Weather data by Open-Meteo.com, CC BY 4.0. Opens open-meteo.com"
+      onPress={() => void Linking.openURL(OPEN_METEO_URL).catch(() => undefined)}
+      focusRadius={radii.xs}
+      hitSlop={8}
+      style={[styles.credit, style]}
+    >
+      <Text variant="caption" tone="subtle" style={styles.creditText}>
+        Weather data by Open-Meteo.com (CC BY 4.0)
+      </Text>
+    </Touchable>
   );
 }
 
@@ -220,6 +241,9 @@ const styles = StyleSheet.create({
   sentences: { maxWidth: 560 },
   source: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, marginTop: spacing.xs },
   weather: { gap: spacing.md, marginBottom: spacing.xxl },
+  credit: { alignSelf: 'flex-start', paddingVertical: 2 },
+  creditRight: { alignSelf: 'flex-end', marginTop: -spacing.xs },
+  creditText: { textDecorationLine: 'underline' },
   weatherHead: {
     flexDirection: 'row',
     alignItems: 'center',

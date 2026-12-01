@@ -28,7 +28,7 @@ export interface ChipProps {
 
 export function Chip({
   label,
-  selected = false,
+  selected: selectedProp,
   onPress,
   icon,
   illustration,
@@ -41,7 +41,15 @@ export function Chip({
   testID,
 }: ChipProps) {
   const { colors } = useTheme();
+  const selected = selectedProp ?? false;
   const fg = selected ? colors.onMoss : colors.ink;
+  // Web (react-native-web) ignores accessibilityState, so mirror it in ARIA.
+  const aria =
+    role === 'button'
+      ? selectedProp === undefined
+        ? {}
+        : { 'aria-pressed': selected }
+      : { 'aria-checked': selected };
   const tile = illustration != null;
   return (
     <Touchable
@@ -58,6 +66,8 @@ export function Chip({
         disabled,
         ...(role !== 'button' ? { checked: selected } : null),
       }}
+      {...aria}
+      aria-disabled={disabled || undefined}
       focusRadius={tile ? radii.md : radii.pill}
       hitSlop={4}
       testID={testID}

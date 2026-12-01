@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 
-import { AddHeader } from '@/screens/AddHeader';
+import { AddHeader, addColumn } from '@/screens/AddHeader';
 import { useAddDraft } from '@/screens/addDraft';
 import { Button, Chip, PlantPhoto, Screen, Text, TextField, radii, spacing } from '@/ui';
 
@@ -22,7 +22,7 @@ export default function NameScreen() {
   };
 
   return (
-    <Screen top={<AddHeader step={3} />} testID="add-name-screen">
+    <Screen contentContainerStyle={addColumn} top={<AddHeader step={3} />} testID="add-name-screen">
       <View style={styles.head}>
         {photo ? <PlantPhoto uri={photo.uri} style={styles.photo} /> : null}
         <View style={styles.flex}>

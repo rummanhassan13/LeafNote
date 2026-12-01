@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
@@ -15,7 +15,7 @@ import {
   type OpenTarget,
 } from '@/notifications';
 import { registerSeed, useAppStore, useEngineSync } from '@/state';
-import { TAB_BAR_HEIGHT } from '@/screens/TabBar';
+import { RAIL_BREAKPOINT, RAIL_WIDTH, TAB_BAR_HEIGHT } from '@/screens/TabBar';
 import { Button, ReceiptHost, Text, ThemeProvider, spacing, useAppFonts, useTheme } from '@/ui';
 
 registerSeed(createDemoSeed);
@@ -27,6 +27,10 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   const status = useAppStore((s) => s.status);
   const scheme = useAppStore((s) => s.data?.settings.theme ?? 'system');
+  const segments = useSegments();
+  const { width } = useWindowDimensions();
+  const inTabs = segments[0] === '(tabs)';
+  const rail = width >= RAIL_BREAKPOINT;
 
   useEffect(() => {
     void useAppStore.getState().init();
@@ -42,7 +46,10 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
         <ThemeProvider scheme={scheme}>
-          <ReceiptHost bottomOffset={TAB_BAR_HEIGHT}>
+          <ReceiptHost
+            bottomOffset={inTabs && !rail ? TAB_BAR_HEIGHT : 0}
+            leftOffset={inTabs && rail ? RAIL_WIDTH : 0}
+          >
             {!ready ? null : status === 'error' ? <LoadError /> : <AppShell />}
           </ReceiptHost>
         </ThemeProvider>

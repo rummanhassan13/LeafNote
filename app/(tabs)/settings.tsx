@@ -9,11 +9,14 @@ import { requestNotificationPermission } from '@/notifications';
 import { CitySearch } from '@/screens/CitySearch';
 import { prettyTime } from '@/screens/format';
 import { BriefTimePicker, exportJson, pickJsonFile } from '@/screens/SettingsParts';
+import { useTabLayout } from '@/screens/TabBar';
+import { WeatherCredit } from '@/screens/TodayParts';
 import { getServices, useAppStore, useData } from '@/state';
 import {
   Button,
   Chip,
   Divider,
+  Icon,
   ListRow,
   Screen,
   SectionHeader,
@@ -23,6 +26,7 @@ import {
   TextField,
   spacing,
   useReceipts,
+  useTheme,
 } from '@/ui';
 
 const SCENARIOS: { value: WeatherScenario; label: string }[] = [
@@ -50,6 +54,8 @@ function update(patch: Partial<Settings>) {
 
 export default function SettingsScreen() {
   const data = useData();
+  const { colors } = useTheme();
+  const layout = useTabLayout();
   const receipts = useReceipts();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -98,7 +104,10 @@ export default function SettingsScreen() {
       setImportText('');
       receipts.push({ label: 'Imported your Leafnote data', icon: 'check' });
     } catch (e) {
-      setImportError(e instanceof Error ? e.message : 'That didn’t look like a Leafnote export.');
+      const message = e instanceof Error ? e.message : 'That didn’t look like a Leafnote export.';
+      setImportError(message);
+      // Web imports via a file picker, not the paste sheet, so the sheet's error isn't on screen.
+      if (Platform.OS === 'web') receipts.push({ label: message, icon: 'alert' });
     }
   };
 
@@ -137,7 +146,14 @@ export default function SettingsScreen() {
     : 'Checking…';
 
   return (
-    <Screen edges={['top']} eyebrow="Leafnote" title="Settings" testID="settings-screen">
+    <Screen
+      edges={['top']}
+      eyebrow="Leafnote"
+      title="Settings"
+      align={layout.align}
+      gutter={layout.gutter}
+      testID="settings-screen"
+    >
       <View style={styles.section}>
         <SectionHeader title="Place & time" />
         <ListRow
@@ -158,7 +174,10 @@ export default function SettingsScreen() {
         />
         <Divider inset={36} />
         <View style={styles.control}>
-          <Text variant="body">Temperature</Text>
+          <Icon name="thermometer" size={22} color={colors.inkMuted} style={styles.controlIcon} />
+          <Text variant="body" style={styles.controlLabel}>
+            Temperature
+          </Text>
           <SegmentedControl
             options={[
               { value: 'C', label: '°C', accessibilityLabel: 'Celsius' },
@@ -171,11 +190,15 @@ export default function SettingsScreen() {
             testID="settings-units"
           />
         </View>
+        <Divider inset={36} />
         <View style={styles.control}>
-          <Text variant="body">Appearance</Text>
+          <Icon name="sun" size={22} color={colors.inkMuted} style={styles.controlIcon} />
+          <Text variant="body" style={styles.controlLabel}>
+            Appearance
+          </Text>
           <SegmentedControl
             options={[
-              { value: 'system', label: 'System' },
+              { value: 'system', label: 'Auto', accessibilityLabel: 'Match system' },
               { value: 'light', label: 'Light' },
               { value: 'dark', label: 'Dark' },
             ]}
@@ -280,6 +303,7 @@ export default function SettingsScreen() {
       <Text variant="caption" tone="subtle" style={styles.about} testID="about">
         {`Leafnote ${Constants.expoConfig?.version ?? '1.0.0'} · The right care for each plant, in its spot, in today’s weather.`}
       </Text>
+      <WeatherCredit style={styles.credit} />
 
       <Sheet
         visible={sheet === 'location'}
@@ -374,16 +398,18 @@ const styles = StyleSheet.create({
   control: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.md,
-    minHeight: 56,
+    minHeight: 60,
     paddingHorizontal: spacing.xs,
   },
+  controlLabel: { flex: 1 },
+  controlIcon: { flexShrink: 0 },
   segment: { width: 140 },
-  segmentWide: { width: 220 },
+  segmentWide: { width: 204 },
   note: { marginBottom: spacing.xs, maxWidth: 480 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   about: { marginTop: spacing.md },
+  credit: { marginTop: spacing.xs },
   sheetScroll: { flexGrow: 0 },
   sheetBody: { gap: spacing.xl, paddingBottom: spacing.md },
   importInput: { minHeight: 180, fontSize: 13 },
