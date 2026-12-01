@@ -122,9 +122,16 @@ One line each: decision — reason.
 - Add flow is a nested modal stack (`app/add/{index,identify,name,place,reveal}`) sharing an in-memory zustand draft; a refresh mid-flow redirects to step 1. Close = parent stack `goBack()`; generation replaces `place` with `reveal?id=` so Back can't re-submit.
 - Sample photos (`seed:<key>` uri + placeholder base64 + `hint: 'seed:<key>'`) make identification demoable without a camera; real-model servers fall back to the mock for them.
 - Plant photo add and archive/restore go through `useAppStore.getState().run({ patch: { upsertPlants } })` — undoable like every other action.
-- Inbox "mark read" calls `getServices().repo.markInboxRead` directly — the store has no inbox action; the repo subscription updates the store.
+- Inbox "mark read" goes through the store's `markInboxRead` action (added by the lead during integration).
 - Settings import: web picks a `.json` file via a transient `<input type=file>`; native pastes JSON into a sheet — no document-picker dependency. Export: web Blob download `leafnote-export-YYYY-MM-DD.json`, native `Share.share({ message })`.
 - Destructive/replacing actions (Load demo, Reset) confirm in a Sheet, not `Alert.alert` — Alert is a no-op on react-native-web.
 - Plants grid: rows of N equal `flex:1` cells (2 / 3 / 4 columns at <680 / <1000 / ≥1000 px) inside a 1120 px max width; other screens keep Screen's 720 px measure.
 - Dates/greeting read the store `clock`, never `new Date()` in render (React Compiler purity lint); city search debounced 320 ms with AbortController.
 - Screen tests render real routes with in-memory repo, offline weather and the mock AI (shared `__tests__/helpers.ts`); `expo-router` is mocked only where a route imports `router`.
+
+## lead (integration)
+
+- Native API base URL falls back to the expo-router `origin` plugin value (`extra.router.origin`) after `EXPO_PUBLIC_API_URL` and the dev host — so either setting connects release builds.
+- LICENSE replaced with MIT for "the Leafnote authors" — the template's file named Expo as copyright holder.
+- Learned-factor explanation is shown whenever soil feedback moved the factor ≥5%, even if the whole-day date didn't move — DoD requires visible feedback on short intervals.
+- React Native a11y props on react-native-svg are mapped to ARIA on web (`src/ui/svgA11y.ts`) — RN-only props leaked to the DOM and logged React errors.

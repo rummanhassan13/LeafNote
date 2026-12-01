@@ -14,7 +14,8 @@ src/core/            pure TS domain logic (no RN imports) — portable to Deno/E
   mood.ts, season, units, dashboard facade (computeDashboard)
 src/ai/              Zod schemas, prompts, provider adapter, mock provider, client
 src/weather/         Open-Meteo forecast + geocoding, cache, scenarios, mapper
-src/data/            Repo interface, local AsyncStorage impl, demo seed, Zustand store
+src/data/            Repo interface, local AsyncStorage impl, demo seed, photos
+src/state/           Zustand store, dashboard hooks, AI-backed ops, engine sync, chat
 src/notifications/   local scheduling (native) + in-app inbox (web)
 src/ui/              design tokens, typography, components, illustrations
 docs/                PLAN, DECISIONS, STATUS, PHASE2

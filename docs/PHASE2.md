@@ -98,10 +98,10 @@ Idempotency: job writes are keyed by `(user_id, date)`; re-runs are no-ops.
 
 ## 6. Release
 
-- **EAS Build** profiles: `development` (dev client), `preview` (internal), `production` (stores).
+- **Expo Build (EAS Build)** profiles: `development` (dev client), `preview` (internal), `production` (stores).
   `eas.json` sets `EXPO_PUBLIC_API_URL`/Supabase URL per profile; `EXPO_UNSTABLE_DEPLOY_SERVER=1` links API
-  routes with EAS Hosting where still needed.
-- **EAS Hosting** for the PWA and any remaining API routes (`npx expo export -p web && eas deploy`).
+  routes with Expo Hosting where still needed.
+- **Expo Hosting** for the PWA and any remaining API routes (`npx expo export -p web && eas deploy`).
 - **Privacy policy:** what is stored (plants, photos, rounded location, care log), what goes to AI providers
   (species, placement, city-level climate, photos for identification only), retention and deletion
   (account deletion cascades through RLS-protected tables + storage).

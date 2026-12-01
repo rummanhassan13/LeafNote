@@ -10,14 +10,18 @@ import { createAIClient, type AIClient, type FetchLike } from './client';
 
 /**
  * Web: '' (same-origin relative `/api/*`), or EXPO_PUBLIC_API_URL if set.
- * Native: EXPO_PUBLIC_API_URL, else the dev server host (`http://<hostUri>`), else '' (→ mock fallback).
+ * Native: EXPO_PUBLIC_API_URL, else the dev server host (`http://<hostUri>`), else the expo-router
+ * `origin` plugin setting (production), else '' (→ mock fallback).
  */
 export function getApiBaseUrl(): string {
   const env = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
   if (env) return env;
   if (Platform.OS === 'web') return '';
   const hostUri = Constants.expoConfig?.hostUri;
-  return hostUri ? `http://${hostUri}` : '';
+  if (hostUri) return `http://${hostUri}`;
+  const origin = (Constants.expoConfig?.extra as { router?: { origin?: unknown } } | undefined)?.router
+    ?.origin;
+  return typeof origin === 'string' ? origin.replace(/\/+$/, '') : '';
 }
 
 /** Web uses the browser fetch (streams natively); native uses expo/fetch (streams `response.body`). */
