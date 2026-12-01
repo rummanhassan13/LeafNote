@@ -1,5 +1,5 @@
 {
-  "buildCommand": "expo export -p web",
+  "buildCommand": "EXPO_METRO_CACHE_OUTPUT_DIR=\"$PWD/node_modules/.cache/metro\" expo export -p web",
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.ts": {

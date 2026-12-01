@@ -255,3 +255,4 @@ One line each: decision — reason.
 - Suggested models: direct providers from the installed `@ai-sdk/*` model unions; OpenRouter ids from its `/api/v1/models` filtered to image input + tools + structured outputs. Free text always allowed (no spaces, ≤ 200 chars).
 - Concurrent edits are last-write-wins on the whole row (one owner edits; no optimistic locking).
 - ADMIN_EMAILS admin rights require a confirmed email (Supabase `email_confirmed_at`, looked up only for listed addresses and cached with the token): otherwise anyone could sign up with the owner's address first while email confirmation is off. `profiles.is_admin` admins are unaffected.
+- Vercel build keeps the Metro transform cache in `node_modules/.cache/metro` (`EXPO_METRO_CACHE_OUTPUT_DIR`), which Vercel's build cache preserves: cold export ≈140 s on 2 cores, cached ≈10 s. Its default location (OS temp dir) is discarded after every build.

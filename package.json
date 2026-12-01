@@ -74,7 +74,7 @@
     "serve:web": "expo serve",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:db",
-    "vercel-build": "expo export -p web",
+    "vercel-build": "EXPO_METRO_CACHE_OUTPUT_DIR=\"$PWD/node_modules/.cache/metro\" expo export -p web",
     "test:db": "node --test \"supabase/tests/*.db.mjs\""
   },
   "private": true
