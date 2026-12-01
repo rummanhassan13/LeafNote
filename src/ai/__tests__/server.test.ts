@@ -261,7 +261,7 @@ describe('handlers (mock provider)', () => {
     );
     const body = await alerts.json();
     expect(body.alerts[0].key).toBe('strong_wind:z1:2026-07-10');
-    expect(body.alerts[0].title).toBe('Strong wind on the Balcony');
+    expect(body.alerts[0].title).toBe('Strong wind on the balcony');
   });
 
   it('chat: streams NDJSON with the mock', async () => {

@@ -23,3 +23,14 @@ describe('alert copy prompt units', () => {
     expect(buildAlertCopyPrompt(base)).toMatch(/Write temperatures in °C/);
   });
 });
+
+describe('zone names mid-sentence', () => {
+  it('lowercases common names and keeps proper names', () => {
+    const { at, spotName } = jest.requireActual('../mock/alertCopy') as typeof import('../mock/alertCopy');
+    expect(at('Balcony')).toBe('on the balcony');
+    expect(at('Living room')).toBe('in the living room');
+    expect(at("Grandma's room")).toBe("in the Grandma's room");
+    expect(at('The Den')).toBe('in the Den');
+    expect(spotName('Kitchen B')).toBe('Kitchen B');
+  });
+});

@@ -6,6 +6,7 @@ import {
   type ProfileAIOutput,
   type ProfileRequest,
 } from '../schemas';
+import { spotName } from './alertCopy';
 import { findSpecies, GENERIC_SPECIES, seasonMonthsFor, type SpeciesFixture } from './species';
 import { article, describeSpot, directionLabel, MATERIAL_LABEL, SUN_LABEL } from './util';
 
@@ -80,7 +81,7 @@ function placementTips(
     const win = dir ? `${dir} window` : 'window';
     if (s.lightNeed === 'full_sun' && (p.sunHours === 'none' || p.sunHours === '1_3')) {
       tips.push(
-        `${name} wants full sun but this ${win} in the ${zoneName} gives ${sun}; move it to your sunniest sill or outdoors if you can.`,
+        `${name} wants full sun but this ${win} in the ${spotName(zoneName)} gives ${sun}; move it to your sunniest sill or outdoors if you can.`,
       );
     } else if (
       (s.lightNeed === 'low' || s.lightNeed === 'medium') &&
@@ -96,7 +97,7 @@ function placementTips(
       );
     } else {
       tips.push(
-        `The ${win} in the ${zoneName} (${sun}) suits its ${s.lightNeed.replace('_', ' ')} light needs; keep it there.`,
+        `The ${win} in the ${spotName(zoneName)} (${sun}) suits its ${s.lightNeed.replace('_', ' ')} light needs; keep it there.`,
       );
     }
     if (s.rotateEveryDays > 0) {
@@ -107,22 +108,22 @@ function placementTips(
   } else if (isOutdoor(p)) {
     if (s.outdoorPlant || s.lightNeed === 'full_sun') {
       tips.push(
-        `With ${sun} on the ${zoneName}, it gets the light it loves; water in the morning, not the evening.`,
+        `With ${sun} on the ${spotName(zoneName)}, it gets the light it loves; water in the morning, not the evening.`,
       );
     } else {
       tips.push(
-        `${name} is usually grown indoors; on the ${zoneName} keep it out of afternoon sun and bring it in below ${s.idealTempC.min}°C.`,
+        `${name} is usually grown indoors; on the ${spotName(zoneName)} keep it out of afternoon sun and bring it in below ${s.idealTempC.min}°C.`,
       );
     }
     tips.push(`Outdoors, wind and sun dry pots quickly; check the soil more often on hot or breezy days.`);
   } else {
     if (s.lightNeed === 'full_sun' || s.lightNeed === 'bright_indirect') {
       tips.push(
-        `Away from a window in the ${zoneName} (${sun}) it will stretch; a bright window spot would suit it better.`,
+        `Away from a window in the ${spotName(zoneName)} (${sun}) it will stretch; a bright window spot would suit it better.`,
       );
     } else {
       tips.push(
-        `It copes with the lower light in the ${zoneName}; expect slower growth and water less often.`,
+        `It copes with the lower light in the ${spotName(zoneName)}; expect slower growth and water less often.`,
       );
     }
   }

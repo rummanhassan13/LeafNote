@@ -24,11 +24,21 @@ const smallOrFastPot = (p: AlertPlantRef) =>
     p.placement.pot.material === 'grow_bag');
 const name = (p: AlertPlantRef) => p.nickname || p.commonName;
 
-/** "on the Balcony" / "in the Bedroom". */
+/** "on the balcony" / "in the bedroom" — common names lowercased mid-sentence, proper names kept. */
 export function at(zone: string): string {
-  return /\b(balcony|terrace|patio|roof|rooftop|deck|porch|veranda|windowsill|sill)\b/i.test(zone)
-    ? `on the ${zone}`
-    : `in the ${zone}`;
+  const name = zone.trim();
+  const prep = /\b(balcony|terrace|patio|roof|rooftop|deck|porch|veranda|windowsill|sill)\b/i.test(name)
+    ? 'on'
+    : 'in';
+  if (/^the\s/i.test(name)) return `${prep} ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  return `${prep} the ${spotName(name)}`;
+}
+
+/** Lowercase a zone name for use mid-sentence unless it looks like a proper name ("Grandma's room", "Kitchen B"). */
+export function spotName(zone: string): string {
+  const name = zone.trim();
+  const plain = !name.includes("'") && !name.includes('’') && name.slice(1) === name.slice(1).toLowerCase();
+  return plain ? name.toLowerCase() : name;
 }
 
 const TEMPLATES: Record<AlertType, Template> = {

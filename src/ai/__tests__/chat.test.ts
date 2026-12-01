@@ -170,8 +170,8 @@ describe('mock chat: answers', () => {
 
   it('summarises what needs water today', () => {
     const r = run('what needs water today?');
-    expect(r.text).toMatch(/water Basil on the Balcony and Golden Pothos in the Living room/);
-    expect(r.text).toMatch(/Boston Fern in the Bathroom a soil check/);
+    expect(r.text).toMatch(/water Basil on the balcony and Golden Pothos in the living room/);
+    expect(r.text).toMatch(/Boston Fern in the bathroom a soil check/);
     expect(r.text).toMatch(/overdue/);
     expect(r.text).toMatch(/Tomorrow: Rosemary/);
   });

@@ -125,7 +125,7 @@ describe('mockProfile', () => {
     );
     expect(out.baseWaterIntervalDays.summer).toBeLessThanOrEqual(indoor.baseWaterIntervalDays.summer);
     expect(hot.baseWaterIntervalDays.summer).toBeLessThanOrEqual(out.baseWaterIntervalDays.summer);
-    expect(out.placementTips.join(' ')).toMatch(/Balcony/);
+    expect(out.placementTips.join(' ')).toMatch(/balcony/);
   });
 
   it('mentions window direction and heater', () => {
@@ -227,11 +227,11 @@ describe('mockBrief', () => {
           severity: 'warning',
           zoneIds: ['z'],
           plantIds: ['a'],
-          title: 'Heatwave on the Balcony',
+          title: 'Heatwave on the balcony',
         },
       ],
     });
-    expect(out.headline).toBe('A hot one on the Balcony.');
+    expect(out.headline).toBe('A hot one on the balcony.');
   });
 
   it('handles a quiet day', () => {
@@ -288,11 +288,11 @@ describe('mockAlertCopy', () => {
     expect(out).toHaveLength(2);
     for (const a of out) expect(AlertCopyItemSchema.safeParse(a).success).toBe(true);
     expect(out[0].key).toBe('heatwave:z-balcony:2026-07-10');
-    expect(out[0].title).toBe('Heatwave on the Balcony');
+    expect(out[0].title).toBe('Heatwave on the balcony');
     expect(out[0].message).toMatch(/37°C/);
     expect(Object.keys(out[0].perPlantAdvice).sort()).toEqual(['p1', 'p2']);
     expect(out[0].perPlantAdvice.p1).toMatch(/small or porous/);
-    expect(out[1].title).toBe('Dry air in the Living room');
+    expect(out[1].title).toBe('Dry air in the living room');
     expect(out[1].perPlantAdvice.p3).toMatch(/heater/);
   });
 });
