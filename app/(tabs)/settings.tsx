@@ -42,6 +42,7 @@ const PROVIDER_NAMES: Record<HealthResponse['provider'], string> = {
   mock: 'Mock',
   google: 'Google',
   anthropic: 'Anthropic',
+  openrouter: 'OpenRouter',
   openai: 'OpenAI',
 };
 

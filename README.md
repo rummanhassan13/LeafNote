@@ -114,20 +114,22 @@ Copy `.env.example` to `.env`. Expo CLI loads it for `expo start` and `expo serv
 
 | Variable                       | Where it is read    | Purpose                                                                                                                             |
 | ------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `AI_PROVIDER`                  | Server (API routes) | `mock`, `google`, `anthropic` or `openai`. Unset, unknown or missing its key means mock.                                            |
+| `AI_PROVIDER`                  | Server (API routes) | `mock`, `google`, `anthropic`, `openai` or `openrouter`. Unset, unknown or missing its key means mock.                              |
 | `AI_MODEL`                     | Server              | Optional model id override for the chosen provider.                                                                                 |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Server              | Key for `AI_PROVIDER=google`.                                                                                                       |
 | `ANTHROPIC_API_KEY`            | Server              | Key for `AI_PROVIDER=anthropic`.                                                                                                    |
 | `OPENAI_API_KEY`               | Server              | Key for `AI_PROVIDER=openai`.                                                                                                       |
+| `OPENROUTER_API_KEY`           | Server              | Key for `AI_PROVIDER=openrouter`; `AI_MODEL` takes any OpenRouter id such as `anthropic/claude-haiku-5.5`.                          |
 | `EXPO_PUBLIC_API_URL`          | Client (inlined)    | Absolute origin of the API server, e.g. `https://leafnote.expo.app`. Needed for native release builds; web uses same-origin `/api`. |
 
 Default models (fast, vision-capable, structured output):
 
-| Provider    | Default model      |
-| ----------- | ------------------ |
-| `google`    | `gemini-3.5-flash` |
-| `anthropic` | `claude-haiku-5-5` |
-| `openai`    | `gpt-5.4-mini`     |
+| Provider     | Default model             |
+| ------------ | ------------------------- |
+| `google`     | `gemini-3.5-flash`        |
+| `anthropic`  | `claude-haiku-5-5`        |
+| `openai`     | `gpt-5.4-mini`            |
+| `openrouter` | `google/gemini-3.5-flash` |
 
 Keys are read only by the API routes in `app/api/*` (through `src/ai/server/`), which never ship in the client
 bundle. **Never prefix a key with `EXPO_PUBLIC_`**: anything with that prefix is inlined into the app and visible
@@ -154,7 +156,7 @@ The app is complete without any of these. Each line says what is a placeholder t
 ```bash
 cp .env.example .env
 # then in .env:
-AI_PROVIDER=anthropic          # or google / openai
+AI_PROVIDER=anthropic          # or google / openai / openrouter
 ANTHROPIC_API_KEY=...          # the matching key
 # AI_MODEL=...                 # optional override
 npx expo start                 # restart after editing .env

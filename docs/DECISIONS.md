@@ -175,3 +175,4 @@ One line each: decision — reason.
 - Generating step shows three named stages with pulsing bars (static under reduced motion) instead of a lone spinner.
 - Settings: Temperature/Appearance rows get icons so all labels share one left edge; the system theme option reads "Auto" (a11y label "Match system") so it never truncates at 390 px.
 - README screenshots (`docs/screenshots/`) are taken from the dev server with Open-Meteo stubbed by the recorded Lisbon fixture shifted to today, demo loaded, then the browser clock advanced 2 days so Basil is genuinely due.
+- OpenRouter added as a fourth provider via the official `@openrouter/ai-sdk-provider` (peer `ai@^7`); default `google/gemini-3.5-flash` (vision + tools + JSON per OpenRouter's model list) — one key reaches many vendors.

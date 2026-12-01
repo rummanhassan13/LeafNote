@@ -53,6 +53,25 @@ async function readEvents(res: Response): Promise<ChatEvent[]> {
 }
 
 describe('resolveAIConfig', () => {
+  it('supports OpenRouter with its own key and any vendor/model id', () => {
+    expect(resolveAIConfig({ AI_PROVIDER: 'openrouter' })).toMatchObject({
+      mock: true,
+      reason: 'OPENROUTER_API_KEY is not set',
+    });
+    expect(resolveAIConfig({ AI_PROVIDER: 'OpenRouter', OPENROUTER_API_KEY: 'k' })).toMatchObject({
+      provider: 'openrouter',
+      model: DEFAULT_MODELS.openrouter,
+      mock: false,
+    });
+    expect(
+      resolveAIConfig({
+        AI_PROVIDER: 'openrouter',
+        OPENROUTER_API_KEY: 'k',
+        AI_MODEL: 'anthropic/claude-haiku-5.5',
+      }),
+    ).toMatchObject({ model: 'anthropic/claude-haiku-5.5' });
+  });
+
   it('defaults to mock when unset', () => {
     expect(resolveAIConfig({})).toMatchObject({
       provider: 'mock',

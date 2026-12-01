@@ -5,6 +5,7 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import {
   generateText,
   isStepCount,
@@ -55,6 +56,8 @@ export function getModel(config: AIConfig): LanguageModel {
       return createAnthropic({ apiKey })(config.model);
     case 'openai':
       return createOpenAI({ apiKey })(config.model);
+    case 'openrouter':
+      return createOpenRouter({ apiKey, appName: 'Leafnote' }).chat(config.model);
     default:
       throw new Error('The mock provider has no language model.');
   }

@@ -432,7 +432,7 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
 /* Health                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export const ProviderSchema = z.enum(['mock', 'google', 'anthropic', 'openai']);
+export const ProviderSchema = z.enum(['mock', 'google', 'anthropic', 'openai', 'openrouter']);
 
 export const HealthResponseSchema = z.object({
   provider: ProviderSchema,

@@ -16,12 +16,15 @@ export const DEFAULT_MODELS: Record<RealProvider, string> = {
   google: 'gemini-3.5-flash',
   anthropic: 'claude-haiku-5-5',
   openai: 'gpt-5.4-mini',
+  /** Any OpenRouter id (vendor/model) works; this one handles images, tools and JSON output. */
+  openrouter: 'google/gemini-3.5-flash',
 };
 
 export const KEY_ENV: Record<RealProvider, string> = {
   google: 'GOOGLE_GENERATIVE_AI_API_KEY',
   anthropic: 'ANTHROPIC_API_KEY',
   openai: 'OPENAI_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
 };
 
 type Env = Record<string, string | undefined>;
