@@ -8,6 +8,11 @@ import type { BackendConfig } from './config';
 export interface AuthUser {
   id: string;
   email: string | null;
+  /**
+   * Whether the email is confirmed in Supabase Auth. Only looked up for emails listed in ADMIN_EMAILS
+   * (undefined otherwise): env-admin rights require a confirmed email.
+   */
+  emailConfirmed?: boolean;
 }
 
 export interface AuthResult {
@@ -39,7 +44,8 @@ export interface AIAccess {
   monthlyLimit: number;
 }
 
-export type AIEndpoint = 'identify' | 'profile' | 'brief' | 'alert-copy' | 'chat';
+/** `test` = the dashboard's "Test connection" (needs 0003_ai_usage_test_endpoint.sql). */
+export type AIEndpoint = 'identify' | 'profile' | 'brief' | 'alert-copy' | 'chat' | 'test';
 
 export interface UsageRecord {
   userId: string | null;
@@ -99,11 +105,30 @@ export class BackendUnavailableError extends Error {
   }
 }
 
+/** A row of `app_settings` (server-only table, 0002_app_settings.sql). */
+export interface AppSettingRecord {
+  key: string;
+  value: unknown;
+  updatedAt: string;
+  /** auth user id of the admin who saved it (null once that account is deleted). */
+  updatedBy: string | null;
+}
+
+/** Thrown when `app_settings` doesn't exist yet (0002_app_settings.sql not run). */
+export class SettingsTableMissingError extends BackendUnavailableError {
+  constructor(options?: { cause?: unknown }) {
+    super('The app_settings table is missing: run supabase/migrations/0002_app_settings.sql.', options);
+    this.name = 'SettingsTableMissingError';
+  }
+}
+
 /** Data access. Implementations may throw `BackendUnavailableError`; "not found" is `null`/`false`. */
 export interface BackendStore {
   /** Verify a Supabase access token. Invalid/expired → null; unreachable → throws. */
   verifyToken(token: string): Promise<VerifiedToken | null>;
   getProfile(userId: string): Promise<ProfileRecord | null>;
+  /** True when the auth user's email is confirmed (`email_confirmed_at` set). */
+  isEmailConfirmed(userId: string): Promise<boolean>;
   touchLastSeen(userId: string, at: Date): Promise<void>;
   tokensThisMonth(userId: string): Promise<number>;
   insertUsage(row: UsageRecord): Promise<void>;
@@ -116,6 +141,10 @@ export interface BackendStore {
   deleteUserPhotos(userId: string): Promise<number>;
   /** Deletes the auth user; every user row cascades. */
   deleteAuthUser(userId: string): Promise<void>;
+  /** null when no row. Throws `SettingsTableMissingError` before 0002 is applied. */
+  getAppSetting(key: string): Promise<AppSettingRecord | null>;
+  /** Upsert; returns the stored row. */
+  putAppSetting(key: string, value: unknown, updatedBy: string | null): Promise<AppSettingRecord>;
 }
 
 export type AdminPatchResult =

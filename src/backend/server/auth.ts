@@ -34,7 +34,10 @@ export function forgetUser(cache: AuthCache, userId: string): void {
 }
 
 export interface AuthDeps {
-  store: Pick<BackendStore, 'verifyToken' | 'touchLastSeen'>;
+  store: Pick<BackendStore, 'verifyToken' | 'touchLastSeen'> &
+    Partial<Pick<BackendStore, 'isEmailConfirmed'>>;
+  /** Lower-cased ADMIN_EMAILS; for these callers the email confirmation is looked up and cached. */
+  adminEmails?: string[];
   cache: AuthCache;
   now?: () => number;
   log?: (message: string, error?: unknown) => void;
@@ -67,6 +70,19 @@ export async function authenticate(request: Request, deps: AuthDeps): Promise<Au
     if (hit) cache.tokens.delete(token);
     verified = await deps.store.verifyToken(token);
     if (verified) {
+      const email = verified.user.email?.trim().toLowerCase();
+      if (email && deps.adminEmails?.includes(email)) {
+        let confirmed = false;
+        try {
+          confirmed = (await deps.store.isEmailConfirmed?.(verified.user.id)) ?? false;
+        } catch (e) {
+          (deps.log ?? console.warn)(
+            '[backend] email confirmation check failed',
+            e instanceof Error ? e.message : e,
+          );
+        }
+        verified = { ...verified, user: { ...verified.user, emailConfirmed: confirmed } };
+      }
       const until = Math.min(now + TOKEN_CACHE_MS, verified.expiresAt ?? Infinity);
       if (until > now) {
         if (cache.tokens.size >= MAX_CACHE) evict(cache.tokens);

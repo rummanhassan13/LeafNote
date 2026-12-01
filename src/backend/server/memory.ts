@@ -8,13 +8,14 @@ import type {
   AdminByModelRow,
   AdminDailyRow,
   AdminUserStatsRow,
+  AppSettingRecord,
   AuthUser,
   BackendServer,
   BackendStore,
   ProfileRecord,
   UsageRecord,
 } from './types';
-import { BackendUnavailableError } from './types';
+import { BackendUnavailableError, SettingsTableMissingError } from './types';
 
 export interface MemoryUsageRow extends UsageRecord {
   createdAt: string;
@@ -34,6 +35,12 @@ export interface MemoryState {
   calls: Record<string, number>;
   /** When set, every call throws `BackendUnavailableError`. */
   down: boolean;
+  /** `app_settings` rows by key. */
+  appSettings: Map<string, AppSettingRecord>;
+  /** When set, app_settings calls throw `SettingsTableMissingError` (0002 not run). */
+  settingsTableMissing: boolean;
+  /** userId → email confirmed. */
+  confirmed: Map<string, boolean>;
 }
 
 export interface MemoryUserSeed {
@@ -47,6 +54,8 @@ export interface MemoryUserSeed {
   createdAt?: string;
   lastSeenAt?: string | null;
   plants?: number;
+  /** Email confirmed in auth (default true). */
+  emailConfirmed?: boolean;
 }
 
 const monthStart = (now: number) => {
@@ -69,11 +78,15 @@ export function createMemoryStore(
     photos: new Set(),
     calls: {},
     down: false,
+    appSettings: new Map(),
+    settingsTableMissing: false,
+    confirmed: new Map(),
   };
 
   function addUser(u: MemoryUserSeed) {
     const email = u.email === undefined ? `${u.id}@example.com` : u.email;
     if (u.token) state.tokens.set(u.token, { user: { id: u.id, email } });
+    state.confirmed.set(u.id, u.emailConfirmed ?? true);
     state.profiles.set(u.id, {
       id: u.id,
       email,
@@ -109,6 +122,11 @@ export function createMemoryStore(
       if (!hit || !state.profiles.has(hit.user.id)) return null;
       if (hit.expiresAt !== undefined && hit.expiresAt <= now()) return null;
       return { user: { ...hit.user }, expiresAt: hit.expiresAt };
+    },
+
+    async isEmailConfirmed(userId) {
+      enter('isEmailConfirmed');
+      return state.confirmed.get(userId) ?? false;
     },
 
     async getProfile(userId) {
@@ -229,6 +247,27 @@ export function createMemoryStore(
       state.careEvents.delete(userId);
       state.usage = state.usage.filter((u) => u.userId !== userId);
       for (const [token, t] of state.tokens) if (t.user.id === userId) state.tokens.delete(token);
+    },
+
+    async getAppSetting(key) {
+      enter('getAppSetting');
+      if (state.settingsTableMissing) throw new SettingsTableMissingError();
+      const row = state.appSettings.get(key);
+      return row ? structuredClone(row) : null;
+    },
+
+    async putAppSetting(key, value, updatedBy) {
+      enter('putAppSetting');
+      if (state.settingsTableMissing) throw new SettingsTableMissingError();
+      // jsonb round trip: the stored value is a copy, as it would be in Postgres.
+      const row: AppSettingRecord = {
+        key,
+        value: JSON.parse(JSON.stringify(value ?? {})),
+        updatedAt: new Date(now()).toISOString(),
+        updatedBy,
+      };
+      state.appSettings.set(key, row);
+      return structuredClone(row);
     },
   };
 }

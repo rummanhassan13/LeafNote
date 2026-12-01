@@ -66,6 +66,19 @@ const NOT_CONFIGURED: RouteDeps = {
   aiConfig: () => ({ provider: 'mock', model: 'mock', mock: true }),
 };
 
+describe('ADMIN_EMAILS requires a confirmed email', () => {
+  it('an unconfirmed owner address is not an admin; once confirmed it is', async () => {
+    const { deps, state } = setup();
+    state.confirmed.set(CY, false); // CY signs in as Boss@Example.com (listed in ADMIN_EMAILS)
+    await expectError(await handleAdminStats(req('admin/stats', 'cy'), deps), 403, 'forbidden');
+    const me = await (await handleMe(req('me', 'cy'), deps)).json();
+    expect(me.isAdmin).toBe(false);
+
+    const fresh = setup(); // new server instance: no cached token verification
+    expect((await handleAdminStats(req('admin/stats', 'cy'), fresh.deps)).status).toBe(200);
+  });
+});
+
 describe('GET /api/me', () => {
   it('503 not_configured without a backend', async () => {
     await expectError(await handleMe(req('me', 'ada'), NOT_CONFIGURED), 503, 'not_configured');

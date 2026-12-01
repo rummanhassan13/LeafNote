@@ -9,11 +9,12 @@ import type {
   AdminByModelRow,
   AdminDailyRow,
   AdminUserStatsRow,
+  AppSettingRecord,
   BackendStore,
   ProfileRecord,
   VerifiedToken,
 } from './types';
-import { BackendUnavailableError } from './types';
+import { BackendUnavailableError, SettingsTableMissingError } from './types';
 
 const PROFILE_COLUMNS =
   'id, email, display_name, created_at, last_seen_at, is_admin, ai_enabled, ai_monthly_token_limit';
@@ -47,6 +48,36 @@ function mapProfile(row: ProfileRow): ProfileRecord {
     aiEnabled: Boolean(row.ai_enabled),
     aiMonthlyTokenLimit: row.ai_monthly_token_limit,
   };
+}
+
+interface AppSettingRow {
+  key: string;
+  value: unknown;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+const APP_SETTING_COLUMNS = 'key, value, updated_at, updated_by';
+
+const mapAppSetting = (row: AppSettingRow): AppSettingRecord => ({
+  key: row.key,
+  value: row.value,
+  updatedAt: row.updated_at,
+  updatedBy: row.updated_by,
+});
+
+/** Postgres "undefined table" or PostgREST "table not in the schema cache" (0002 not run yet). */
+export function isMissingTableError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String(error.code) : '';
+  if (code === '42P01' || code === 'PGRST205') return true;
+  const message = 'message' in error ? String(error.message) : '';
+  return /app_settings/.test(message) && /does not exist|could not find/i.test(message);
+}
+
+function settingsFailure(what: string, error: unknown): never {
+  if (isMissingTableError(error)) throw new SettingsTableMissingError({ cause: error });
+  unavailable(what, error);
 }
 
 function statusOf(error: unknown): number {
@@ -101,6 +132,15 @@ export function createSupabaseStore(client: () => SupabaseClient): BackendStore 
         },
         expiresAt: typeof claims.exp === 'number' ? claims.exp * 1000 : undefined,
       };
+    },
+
+    async isEmailConfirmed(userId) {
+      const { data, error } = await client().auth.admin.getUserById(userId);
+      if (error) {
+        if (isAuthRetryableFetchError(error) || statusOf(error) >= 500) unavailable('email check', error);
+        return false;
+      }
+      return Boolean(data?.user?.email_confirmed_at);
     },
 
     async getProfile(userId) {
@@ -201,6 +241,26 @@ export function createSupabaseStore(client: () => SupabaseClient): BackendStore 
     async deleteAuthUser(userId) {
       const { error } = await client().auth.admin.deleteUser(userId);
       if (error && statusOf(error) !== 404) unavailable('user deletion', error);
+    },
+
+    async getAppSetting(key) {
+      const { data, error } = await client()
+        .from(TABLES.appSettings)
+        .select(APP_SETTING_COLUMNS)
+        .eq('key', key)
+        .maybeSingle<AppSettingRow>();
+      if (error) settingsFailure('settings read', error);
+      return data ? mapAppSetting(data) : null;
+    },
+
+    async putAppSetting(key, value, updatedBy) {
+      const { data, error } = await client()
+        .from(TABLES.appSettings)
+        .upsert({ key, value, updated_by: updatedBy }, { onConflict: 'key' })
+        .select(APP_SETTING_COLUMNS)
+        .single<AppSettingRow>();
+      if (error) settingsFailure('settings write', error);
+      return mapAppSetting(data);
     },
   };
 }

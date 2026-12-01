@@ -5,7 +5,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
-import { AdminApiError, fetchAdminStats, patchAdminUser } from '@/backend/adminClient';
+import {
+  AdminApiError,
+  fetchAdminStats,
+  fetchAISettings,
+  patchAdminUser,
+  saveAISettings,
+  testAIConnection,
+} from '@/backend/adminClient';
 import { isBackendConfigured } from '@/backend/client/session';
 import {
   AdminStatsSchema,
@@ -13,10 +20,14 @@ import {
   type AdminStats,
   type AdminUser,
   type AdminUserPatch,
+  type AISettings,
+  type AISettingsPut,
+  type AITestRequest,
+  type AITestResult,
 } from '@/backend/contract';
 import { useReceipts } from '@/ui';
 
-import { createAdminFixture } from './fixture';
+import { applyDemoAISettings, createAdminFixture, createAISettingsFixture } from './fixture';
 
 export const ADMIN_DAYS = 30;
 
@@ -25,12 +36,18 @@ export interface AdminApi {
   configured: () => boolean;
   loadStats: (signal?: AbortSignal) => Promise<AdminStats>;
   patchUser: (id: string, patch: AdminUserPatch) => Promise<AdminUser>;
+  loadAISettings: (signal?: AbortSignal) => Promise<AISettings>;
+  saveAISettings: (patch: AISettingsPut) => Promise<AISettings>;
+  testAI: (input: AITestRequest) => Promise<AITestResult>;
 }
 
 export const liveAdminApi: AdminApi = {
   configured: isBackendConfigured,
   loadStats: (signal) => fetchAdminStats(ADMIN_DAYS, { signal }),
   patchUser: (id, patch) => patchAdminUser(id, patch),
+  loadAISettings: (signal) => fetchAISettings({ signal }),
+  saveAISettings: (patch) => saveAISettings(patch),
+  testAI: (input) => testAIConnection(input),
 };
 
 /**
@@ -46,6 +63,7 @@ export function readAdminDemoFlag(): 'on' | 'fail' | null {
 
 export function createDemoAdminApi(mode: 'on' | 'fail'): AdminApi {
   let stats = AdminStatsSchema.parse(createAdminFixture());
+  let ai = createAISettingsFixture();
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   return {
     configured: () => true,
@@ -62,6 +80,30 @@ export function createDemoAdminApi(mode: 'on' | 'fail'): AdminApi {
       const next = { ...user, ...body };
       stats = { ...stats, users: stats.users.map((u) => (u.id === id ? next : u)) };
       return next;
+    },
+    loadAISettings: async () => {
+      await wait(250);
+      return ai;
+    },
+    saveAISettings: async (patch) => {
+      await wait(400);
+      if (mode === 'fail') throw new AdminApiError('http', 'Demo: saving is switched off.', 500);
+      ai = applyDemoAISettings(ai, patch);
+      return ai;
+    },
+    testAI: async (input) => {
+      await wait(600);
+      const provider = input.provider ?? ai.effective.provider;
+      const p = ai.providers.find((x) => x.id === provider);
+      return mode === 'fail' || !p?.key.source
+        ? {
+            ok: false,
+            provider,
+            model: input.model ?? p?.defaultModel ?? 'mock',
+            latencyMs: 0,
+            error: 'Demo: no key to test.',
+          }
+        : { ok: true, provider, model: input.model ?? p.defaultModel, latencyMs: 640, reply: 'OK' };
     },
   };
 }
@@ -83,6 +125,8 @@ export interface ChangeDescription {
 
 export interface AdminContextValue {
   state: AdminState;
+  /** The backend calls (live, demo fixture, or injected in tests). */
+  api: AdminApi;
   demo: boolean;
   reload: () => void;
   /** Optimistic PATCH. Resolves true when the server accepted it; rolls back and resolves false otherwise. */
@@ -205,7 +249,7 @@ export function AdminDataProvider({ children, api: apiProp }: AdminDataProviderP
   );
 
   return (
-    <AdminContext.Provider value={{ state, demo: demoMode != null, reload, updateUser }}>
+    <AdminContext.Provider value={{ state, api, demo: demoMode != null, reload, updateUser }}>
       {children}
     </AdminContext.Provider>
   );

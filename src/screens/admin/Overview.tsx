@@ -1,9 +1,10 @@
 /** Overview parts: headline figures and the active AI configuration. */
 import { StyleSheet, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 
 import type { AdminStats } from '@/backend/contract';
 import { SERVER_ENV } from '@/backend/contract';
-import { Card, Icon, Text, fontFamilies, spacing, useTheme } from '@/ui';
+import { Button, Card, Icon, Text, fontFamilies, spacing, useTheme } from '@/ui';
 
 import { compact, full } from './format';
 
@@ -84,11 +85,13 @@ export function AiConfigLine({ ai }: { ai: AdminStats['ai'] }) {
               AI is running on the mock
             </Text>
             <Text variant="bodySmall" tone="muted">
-              No provider key is set on the server, so identify, care plans, briefs and chat use Leafnote’s
-              built-in rules. Set AI_PROVIDER and its API key in the server environment to use a real model.
-              Allowances still apply once it’s on ({compact(ai.defaultMonthlyTokens)} tokens a month by
-              default, {SERVER_ENV.defaultMonthlyTokens}).
+              No provider key is set, so identify, care plans, briefs and chat use Leafnote’s built-in rules.
+              Choose a provider and paste its API key in AI settings (or set AI_PROVIDER and its key in the
+              server environment) to use a real model. Allowances still apply once it’s on (
+              {compact(ai.defaultMonthlyTokens)} tokens a month by default, {SERVER_ENV.defaultMonthlyTokens}
+              ).
             </Text>
+            <AISettingsLink />
           </View>
         </View>
       </Card>
@@ -113,7 +116,26 @@ export function AiConfigLine({ ai }: { ai: AdminStats['ai'] }) {
         {'  ·  '}
         {compact(ai.defaultMonthlyTokens)} tokens a month by default
       </Text>
+      <AISettingsLink />
     </View>
+  );
+}
+
+export const AI_SETTINGS_HREF = '/admin/ai' as Href;
+
+function AISettingsLink() {
+  return (
+    <Button
+      label="AI settings"
+      variant="ghost"
+      size="sm"
+      icon="arrow-right"
+      iconPosition="end"
+      onPress={() => router.push(AI_SETTINGS_HREF)}
+      accessibilityLabel="Open AI settings: provider, model and API keys"
+      style={styles.link}
+      testID="admin-ai-settings-link"
+    />
   );
 }
 
@@ -123,7 +145,8 @@ const styles = StyleSheet.create({
   figure: { fontVariant: ['lining-nums'], fontSize: 44, lineHeight: 52 },
   mockRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   flex: { flex: 1, gap: spacing.xxs },
-  aiLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  aiLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  link: { alignSelf: 'flex-start' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   strong: { fontFamily: fontFamilies.sansMedium },
 });

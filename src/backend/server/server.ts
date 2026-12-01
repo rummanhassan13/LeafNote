@@ -94,7 +94,8 @@ export function createBackendServer(
     config,
     store,
 
-    authenticate: (request) => authenticate(request, { store, cache, now, log }),
+    authenticate: (request) =>
+      authenticate(request, { store, cache, now, log, adminEmails: config.adminEmails }),
 
     getProfile: (userId) => store.getProfile(userId),
 

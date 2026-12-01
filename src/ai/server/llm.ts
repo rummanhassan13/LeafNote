@@ -46,7 +46,7 @@ import {
 } from '../schemas';
 import type { AIConfig } from './config';
 import type { LLM } from './handlers';
-import { usageFromError, type UsageMeter } from './usage';
+import { usageFromError, type TokenUsage, type UsageMeter } from './usage';
 
 export function getModel(config: AIConfig): LanguageModel {
   const apiKey = config.apiKey;
@@ -311,4 +311,23 @@ export function createLLM(config: AIConfig): LLM {
       }),
     chat: (req, signal, meter) => streamChat(model, req, signal, meter),
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Connection test (admin dashboard)                                           */
+/* -------------------------------------------------------------------------- */
+
+/** One tiny call ("Reply with the single word OK") for the dashboard's Test connection. No retries. */
+export async function pingModel(
+  config: AIConfig,
+  prompt: string,
+  signal: AbortSignal,
+): Promise<{ text: string; usage?: TokenUsage }> {
+  const result = await generateText({
+    model: getModel(config),
+    prompt,
+    abortSignal: signal,
+    maxRetries: 0,
+  });
+  return { text: result.text, usage: result.usage };
 }

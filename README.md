@@ -131,6 +131,9 @@ Default models (fast, vision-capable, structured output):
 | `openai`     | `gpt-5.4-mini`            |
 | `openrouter` | `google/gemini-3.5-flash` |
 
+With accounts set up (below), the provider, model and keys can also be changed from the admin dashboard
+(`/admin/ai`) without a redeploy; these env vars then act as the defaults and fallback.
+
 Keys are read only by the API routes in `app/api/*` (through `src/ai/server/`), which never ship in the client
 bundle. **Never prefix a key with `EXPO_PUBLIC_`**: anything with that prefix is inlined into the app and visible
 to every user. `GET /api/health` reports the active provider, model and, when mocked, the reason. If a real model
@@ -310,6 +313,11 @@ created automatically at sign-up), `zones`, `plants`, `plant_profiles`, `care_ev
 `plant-photos` storage bucket, admin statistics functions, and row level security on every table: a user can
 only ever read or change their own rows, and cannot make themselves admin or raise their own AI allowance.
 
+Then run `supabase/migrations/0002_app_settings.sql` (server-only `app_settings` table for the dashboard's AI
+settings) and `supabase/migrations/0003_ai_usage_test_endpoint.sql` (lets "Test connection" calls be logged
+in `ai_usage`). Both are safe to run again. Without 0002 the AI settings page is read-only and the server env
+applies; without 0003 test calls work but aren't logged.
+
 **2. Auth settings** (Supabase → Authentication → URL Configuration): set **Site URL** to your web address
 (e.g. `https://leafnote.vercel.app` or your domain) and add redirect URLs `https://<your-domain>/auth/sign-in`,
 `https://<your-domain>/auth/update-password` and `http://localhost:8081/**`. Email confirmation can be on
@@ -319,16 +327,17 @@ then sign in on the phone with their password.
 **3. Environment variables** (Vercel → Project → Settings → Environment Variables, then redeploy — the
 `EXPO_PUBLIC_*` values are baked in at build time):
 
-| Variable                               | Where  | Value                                                                                   |
-| -------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_SUPABASE_URL`             | Client | Project URL (Settings → API). Public.                                                   |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client | Publishable key (`sb_publishable_…`) or legacy anon key. Public; RLS protects data.     |
-| `SUPABASE_URL`                         | Server | Same project URL.                                                                       |
-| `SUPABASE_SECRET_KEY`                  | Server | Secret key (`sb_secret_…`) or legacy service_role key. **Never** `EXPO_PUBLIC_`.        |
-| `ADMIN_EMAILS`                         | Server | Your email(s), comma-separated, for `/admin`.                                           |
-| `AI_DEFAULT_MONTHLY_TOKENS`            | Server | Optional; default `200000` tokens per account per month.                                |
-| `AI_REQUIRE_ACCOUNT`                   | Server | Optional; `false` lets signed-out visitors use the real AI (default: account required). |
-| `EXPO_PUBLIC_ALLOW_GUEST`              | Client | Optional; `0` requires an account to use the app at all.                                |
+| Variable                               | Where  | Value                                                                                    |
+| -------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | Client | Project URL (Settings → API). Public.                                                    |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client | Publishable key (`sb_publishable_…`) or legacy anon key. Public; RLS protects data.      |
+| `SUPABASE_URL`                         | Server | Same project URL.                                                                        |
+| `SUPABASE_SECRET_KEY`                  | Server | Secret key (`sb_secret_…`) or legacy service_role key. **Never** `EXPO_PUBLIC_`.         |
+| `ADMIN_EMAILS`                         | Server | Your email(s), comma-separated, for `/admin`.                                            |
+| `AI_DEFAULT_MONTHLY_TOKENS`            | Server | Optional; default `200000` tokens per account per month.                                 |
+| `AI_REQUIRE_ACCOUNT`                   | Server | Optional; `false` lets signed-out visitors use the real AI (default: account required).  |
+| `SETTINGS_ENCRYPTION_KEY`              | Server | Optional; encrypts API keys saved in `/admin/ai` (default: derived from the secret key). |
+| `EXPO_PUBLIC_ALLOW_GUEST`              | Client | Optional; `0` requires an account to use the app at all.                                 |
 
 **4. Check it.** Sign up in the app, then open Settings → Account (sync status, AI used this month) and
 Settings → Admin dashboard (as an `ADMIN_EMAILS` user). `/api/me` returns your account when signed in.
@@ -345,6 +354,14 @@ Settings → Admin dashboard (as an `ADMIN_EMAILS` user). `/api/me` returns your
 - **Admin dashboard (`/admin`).** Sign-ups, active users, plants, AI calls and tokens (30-day chart, by model),
   a searchable users table, and per-user controls: AI on/off, monthly allowance, admin. Admins come from
   `ADMIN_EMAILS` or `profiles.is_admin`.
+- **AI settings (`/admin/ai`).** Switch provider (Anthropic, Google Gemini, OpenAI, OpenRouter, Mock) and model,
+  paste API keys and run **Test connection**, no redeploy needed. Saved values override the env per field
+  (provider, model, key) and reach every server instance within 30 seconds; clear a value to fall back to the
+  env vars, which keep working as defaults. Keys are encrypted (AES-256-GCM) before they reach the database
+  and are never shown again (only the last 4 characters). The encryption key is `SETTINGS_ENCRYPTION_KEY` if
+  set, else derived from `SUPABASE_SECRET_KEY`: changing either makes saved keys unreadable (the server
+  falls back to the env key and the page asks you to paste them again). Only `ADMIN_EMAILS` admins can
+  change AI settings; admins made in the dashboard can view them.
 - **Deleting an account** (Settings → Account) removes the user's photos, profile and all plant data.
 
 ## Deploying

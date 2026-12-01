@@ -28,6 +28,10 @@ function expect(actual) {
 
 const MIGRATION = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
 const MIGRATION_2 = readFileSync(new URL('../migrations/0002_app_settings.sql', import.meta.url), 'utf8');
+const MIGRATION_3 = readFileSync(
+  new URL('../migrations/0003_ai_usage_test_endpoint.sql', import.meta.url),
+  'utf8',
+);
 
 const SUPABASE_STANDINS = `
   create role anon nologin;
@@ -454,5 +458,27 @@ describe('migration 0001_init', () => {
       rows(tx, `select value->>'provider' as provider from public.app_settings where key = 'ai'`),
     );
     expect(viaService[0].provider).toBe('anthropic');
+  });
+
+  it('0003: ai_usage accepts the dashboard test endpoint, still rejects unknown ones, and re-runs', async () => {
+    const insert = (endpoint) =>
+      db.query(
+        `insert into public.ai_usage (user_id, endpoint, provider, model, total_tokens) values ($1, $2, 'anthropic', 'm', 3)`,
+        [B, endpoint],
+      );
+    // Before 0003 the original constraint (from 0001) rejects 'test'.
+    expect(await denied(insert('test'))).toMatch(/ai_usage_endpoint_check/);
+    await db.exec(MIGRATION_3);
+    await db.exec(MIGRATION_3); // idempotent
+    await insert('test');
+    await insert('chat');
+    expect(await denied(insert('other'))).toMatch(/ai_usage_endpoint_check/);
+    const tested = await rows(db, `select 1 from public.ai_usage where user_id = $1 and endpoint = 'test'`, [
+      B,
+    ]);
+    expect(tested).toHaveLength(1);
+    // Re-running 0001 afterwards keeps the widened constraint (create table if not exists).
+    await db.exec(MIGRATION);
+    await insert('test');
   });
 });

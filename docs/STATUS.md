@@ -8,19 +8,20 @@ Google, Anthropic or OpenAI.
 
 ## What's built
 
-| Loop / screen           | State                                                                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Onboarding              | City search or "use my location once" (rounded to ~11 km), brief time, °C/°F, notifications; "Explore with demo plants" (6 plants, 3 zones, 8 weeks of history).                     |
-| Add a plant             | Photo (camera, library or sample) → identify (top 3 or type the name) → nickname → tappable placement quiz → AI care profile reveal with first watering and "why".                   |
-| Today                   | AI/template brief with "because…" reasons, 3-day weather strip, weather watch, "Needs you today" with Watered / Check soil / Snooze, skips, coming up, in-app inbox.                 |
-| Soil feedback           | "How was the soil?" after every watering and on notification actions; readings tune a learned factor; still-wet re-checks in 2 days; every schedule explains itself.                 |
-| Weather alerts          | Heatwave, heavy rain, strong wind, cold snap, dry air, high UV; placement-weighted, one per type per zone per day; template copy upgraded to AI copy; dismissals persist.            |
-| Plants and plant detail | Zone-grouped grid with mood states (thriving, thirsty, soggy, stressed); detail with care plan, "why this schedule", history, photos, log care, edit placement, regenerate, archive. |
-| Assistant               | Streaming chat that reads plants, profiles, history and weather and proposes actions (log care, move, update placement, snooze, regenerate), applied locally with receipts and Undo. |
-| Settings                | Location, brief time, units, theme, notifications, AI provider status, export/import JSON (validated), load demo, reset, developer weather scenarios, Open-Meteo credit.             |
-| Notifications           | Native: local schedule for the next 3 days (brief, reminders, alerts) with soil-reading actions. Web: in-app inbox plus browser notifications while the page is open.                |
-| Web / PWA               | Manifest, brand icons, service worker with an offline shell for every tab; desktop layout with a navigation rail.                                                                    |
-| AI server               | `/api/identify`, `profile`, `brief`, `alert-copy`, `chat`, `health`; Zod-validated in and out, per-device rate limits, never receives coordinates, mock fallback on any error.       |
+| Loop / screen           | State                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Onboarding              | City search or "use my location once" (rounded to ~11 km), brief time, °C/°F, notifications; "Explore with demo plants" (6 plants, 3 zones, 8 weeks of history).                                                   |
+| Add a plant             | Photo (camera, library or sample) → identify (top 3 or type the name) → nickname → tappable placement quiz → AI care profile reveal with first watering and "why".                                                 |
+| Today                   | AI/template brief with "because…" reasons, 3-day weather strip, weather watch, "Needs you today" with Watered / Check soil / Snooze, skips, coming up, in-app inbox.                                               |
+| Soil feedback           | "How was the soil?" after every watering and on notification actions; readings tune a learned factor; still-wet re-checks in 2 days; every schedule explains itself.                                               |
+| Weather alerts          | Heatwave, heavy rain, strong wind, cold snap, dry air, high UV; placement-weighted, one per type per zone per day; template copy upgraded to AI copy; dismissals persist.                                          |
+| Plants and plant detail | Zone-grouped grid with mood states (thriving, thirsty, soggy, stressed); detail with care plan, "why this schedule", history, photos, log care, edit placement, regenerate, archive.                               |
+| Assistant               | Streaming chat that reads plants, profiles, history and weather and proposes actions (log care, move, update placement, snooze, regenerate), applied locally with receipts and Undo.                               |
+| Settings                | Location, brief time, units, theme, notifications, AI provider status, export/import JSON (validated), load demo, reset, developer weather scenarios, Open-Meteo credit.                                           |
+| Notifications           | Native: local schedule for the next 3 days (brief, reminders, alerts) with soil-reading actions. Web: in-app inbox plus browser notifications while the page is open.                                              |
+| Web / PWA               | Manifest, brand icons, service worker with an offline shell for every tab; desktop layout with a navigation rail.                                                                                                  |
+| AI server               | `/api/identify`, `profile`, `brief`, `alert-copy`, `chat`, `health`; Zod-validated in and out, per-device rate limits, never receives coordinates, mock fallback on any error.                                     |
+| AI settings (admin)     | `/admin/ai`: switch provider/model and paste API keys without a redeploy (encrypted, write-only, env as fallback), Test connection; `ADMIN_EMAILS` admins edit, other admins view. Needs `0002`/`0003` migrations. |
 
 ## Definition of Done
 

@@ -13,10 +13,18 @@ import {
   AdminStatsSchema,
   AdminUserPatchSchema,
   AdminUserSchema,
+  AISettingsPutSchema,
+  AISettingsSchema,
+  AITestRequestSchema,
+  AITestResultSchema,
   ApiErrorCodeSchema,
   type AdminStats,
   type AdminUser,
   type AdminUserPatch,
+  type AISettings,
+  type AISettingsPut,
+  type AITestRequest,
+  type AITestResult,
 } from './contract';
 import { getAccessToken } from './client/session';
 
@@ -76,7 +84,7 @@ function codeForStatus(status: number, bodyCode: unknown): AdminErrorCode {
 
 async function request(
   opts: AdminClientOptions,
-  method: 'GET' | 'PATCH',
+  method: 'GET' | 'PATCH' | 'PUT' | 'POST',
   path: string,
   body?: unknown,
   signal?: AbortSignal,
@@ -141,6 +149,52 @@ export async function patchAdminUser(
   const parsed = AdminUserSchema.safeParse(json);
   if (!parsed.success) {
     throw new AdminApiError('invalid_response', 'The server sent the user in an unexpected shape.');
+  }
+  return parsed.data;
+}
+
+/** GET /api/admin/ai-settings: effective provider/model, saved values and key status (never a key). */
+export async function fetchAISettings(
+  opts: AdminClientOptions & { signal?: AbortSignal } = {},
+): Promise<AISettings> {
+  const json = await request(opts, 'GET', '/api/admin/ai-settings', undefined, opts.signal);
+  const parsed = AISettingsSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new AdminApiError('invalid_response', 'The server sent AI settings in an unexpected shape.');
+  }
+  return parsed.data;
+}
+
+/** PUT /api/admin/ai-settings → the new settings (+ `warnings`, e.g. a key prefix that looks off). */
+export async function saveAISettings(
+  patch: AISettingsPut,
+  opts: AdminClientOptions = {},
+): Promise<AISettings> {
+  const body = AISettingsPutSchema.safeParse(patch);
+  if (!body.success) {
+    throw new AdminApiError('invalid_request', body.error.issues[0]?.message ?? 'That change isn’t valid.');
+  }
+  const json = await request(opts, 'PUT', '/api/admin/ai-settings', body.data);
+  const parsed = AISettingsSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new AdminApiError('invalid_response', 'The server sent AI settings in an unexpected shape.');
+  }
+  return parsed.data;
+}
+
+/** POST /api/admin/ai-settings/test: one tiny prompt through the chosen (or effective) provider. */
+export async function testAIConnection(
+  input: AITestRequest = {},
+  opts: AdminClientOptions = {},
+): Promise<AITestResult> {
+  const body = AITestRequestSchema.safeParse(input);
+  if (!body.success) {
+    throw new AdminApiError('invalid_request', body.error.issues[0]?.message ?? 'That test isn’t valid.');
+  }
+  const json = await request(opts, 'POST', '/api/admin/ai-settings/test', body.data);
+  const parsed = AITestResultSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new AdminApiError('invalid_response', 'The server sent the test result in an unexpected shape.');
   }
   return parsed.data;
 }

@@ -7,6 +7,8 @@
  */
 import { z } from 'zod';
 
+import { ProviderSchema } from '../ai/schemas';
+
 /* -------------------------------------------------------------------------- */
 /* Environment                                                                 */
 /* -------------------------------------------------------------------------- */
@@ -33,6 +35,11 @@ export const SERVER_ENV = {
   defaultMonthlyTokens: 'AI_DEFAULT_MONTHLY_TOKENS',
   /** "false" lets signed-out visitors use the real AI provider (not recommended). Default: account required. */
   requireAccount: 'AI_REQUIRE_ACCOUNT',
+  /**
+   * Optional: encrypts API keys saved from the dashboard. Default: derived from the Supabase secret key.
+   * Changing it (or the secret key, when unset) makes saved keys unreadable; they must be re-entered.
+   */
+  settingsEncryptionKey: 'SETTINGS_ENCRYPTION_KEY',
 } as const;
 
 export const DEFAULT_MONTHLY_TOKENS = 200_000;
@@ -48,7 +55,12 @@ export const TABLES = {
   plantProfiles: 'plant_profiles',
   careEvents: 'care_events',
   aiUsage: 'ai_usage',
+  /** Server-only key/value settings (0002_app_settings.sql); no client access at all. */
+  appSettings: 'app_settings',
 } as const;
+
+/** `app_settings.key` of the dashboard-managed AI settings. */
+export const AI_SETTINGS_KEY = 'ai';
 
 export const PHOTO_BUCKET = 'plant-photos';
 
@@ -216,3 +228,121 @@ export type AdminUserPatch = z.infer<typeof AdminUserPatchSchema>;
 /* -------------------------------------------------------------------------- */
 
 export const DeleteAccountResponseSchema = z.object({ deleted: z.literal(true) });
+
+/* -------------------------------------------------------------------------- */
+/* API: /api/admin/ai-settings (admins only; editing: ADMIN_EMAILS admins)     */
+/* -------------------------------------------------------------------------- */
+
+export const AIProviderIdSchema = ProviderSchema;
+export type AIProviderId = z.infer<typeof AIProviderIdSchema>;
+/** Providers that need an API key (everything but the mock), in the dashboard's display order. */
+export const KEYED_PROVIDERS = ['anthropic', 'google', 'openai', 'openrouter'] as const;
+export type KeyedProvider = (typeof KEYED_PROVIDERS)[number];
+
+/** Where a setting comes from: saved in the dashboard, the server env, or the built-in default. */
+export const AISettingSourceSchema = z.enum(['dashboard', 'env', 'default']);
+export type AISettingSource = z.infer<typeof AISettingSourceSchema>;
+
+/** Model ids: free text, but no spaces or control characters (e.g. `anthropic/claude-haiku-5.5`). */
+export const AIModelIdSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a model id')
+  .max(200, 'Model ids are at most 200 characters')
+  .regex(/^[A-Za-z0-9._:/@+~-]+$/, 'Model ids have no spaces (e.g. claude-haiku-5-5)');
+
+/** A pasted API key (validated loosely on the server; see `validateApiKey`). */
+export const AIKeyInputSchema = z.string().max(500, 'API keys are at most 500 characters');
+
+export const AIProviderStatusSchema = z.object({
+  id: AIProviderIdSchema,
+  label: z.string(),
+  defaultModel: z.string(),
+  suggestedModels: z.array(z.string()),
+  /** Env var the key falls back to (null for the mock). */
+  keyEnv: z.string().nullable(),
+  key: z.object({
+    /** The key the server would use for this provider: dashboard first, then env. */
+    source: z.enum(['dashboard', 'env']).nullable(),
+    /** Last 4 characters only. Never the key. */
+    last4: z.string().nullable(),
+    /** When the dashboard key was saved. */
+    updatedAt: z.string().nullable(),
+    /** A dashboard key exists but can't be decrypted (encryption key changed): re-enter it. */
+    unreadable: z.boolean(),
+  }),
+});
+export type AIProviderStatus = z.infer<typeof AIProviderStatusSchema>;
+
+export const AISettingsSchema = z.object({
+  /** What the AI routes use right now (within ~30 s on other server instances). */
+  effective: z.object({
+    provider: AIProviderIdSchema,
+    model: z.string(),
+    mock: z.boolean(),
+    reason: z.string().optional(),
+    /** The provider asked for (dashboard or env), also when the mock runs for lack of a key. */
+    chosen: AIProviderIdSchema,
+    /** Where the provider choice comes from ('default' = nothing set anywhere → mock). */
+    source: AISettingSourceSchema,
+    modelSource: AISettingSourceSchema,
+    keySource: z.enum(['dashboard', 'env']).nullable(),
+  }),
+  /** The dashboard layer only (null = not set here, the env applies). */
+  saved: z.object({
+    provider: AIProviderIdSchema.nullable(),
+    model: z.string().nullable(),
+    updatedAt: z.string().nullable(),
+    updatedBy: z.string().nullable(),
+  }),
+  /** The env layer (AI_PROVIDER / AI_MODEL; not secret), used when the dashboard value is cleared. */
+  env: z.object({ provider: AIProviderIdSchema.nullable(), model: z.string().nullable() }),
+  providers: z.array(AIProviderStatusSchema),
+  /** Only ADMIN_EMAILS admins may change settings; profiles.is_admin admins can view. */
+  canEdit: z.boolean(),
+  /** Setup problem to show (e.g. the app_settings table is missing). Saving is off while set. */
+  notice: z.string().optional(),
+  /** Non-blocking warnings about the last save (e.g. a key prefix that doesn't match the provider). */
+  warnings: z.array(z.string()).optional(),
+});
+export type AISettings = z.infer<typeof AISettingsSchema>;
+
+export const AISettingsKeysPatchSchema = z
+  .object({
+    anthropic: AIKeyInputSchema.nullable().optional(),
+    google: AIKeyInputSchema.nullable().optional(),
+    openai: AIKeyInputSchema.nullable().optional(),
+    openrouter: AIKeyInputSchema.nullable().optional(),
+  })
+  .strict();
+
+/** PUT body. Absent = unchanged; null = clear the dashboard value (the env applies again). */
+export const AISettingsPutSchema = z
+  .object({
+    provider: AIProviderIdSchema.nullable().optional(),
+    model: AIModelIdSchema.nullable().optional(),
+    keys: AISettingsKeysPatchSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (p) => p.provider !== undefined || p.model !== undefined || Object.keys(p.keys ?? {}).length > 0,
+    'Nothing to update',
+  );
+export type AISettingsPut = z.infer<typeof AISettingsPutSchema>;
+
+/** POST /api/admin/ai-settings/test. Both default to the effective configuration. */
+export const AITestRequestSchema = z
+  .object({ provider: AIProviderIdSchema.optional(), model: AIModelIdSchema.optional() })
+  .strict();
+export type AITestRequest = z.infer<typeof AITestRequestSchema>;
+
+export const AITestResultSchema = z.object({
+  ok: z.boolean(),
+  provider: AIProviderIdSchema,
+  model: z.string(),
+  latencyMs: z.number().int().nonnegative(),
+  reply: z.string().optional(),
+  /** Sanitised: never contains the key. */
+  error: z.string().optional(),
+});
+export type AITestResult = z.infer<typeof AITestResultSchema>;

@@ -3,14 +3,25 @@ import type { ApiErrorCode } from '../contract';
 import type { BackendConfig } from './config';
 import type { AIAccess, AuthUser, BackendStore, ProfileRecord } from './types';
 
-/** Admin = email listed in ADMIN_EMAILS (case-insensitive) OR profiles.is_admin. */
+/**
+ * Admin = profiles.is_admin, OR the caller's *confirmed* email is listed in ADMIN_EMAILS (case-insensitive).
+ * Requiring confirmation stops someone signing up with an owner's address before the owner does.
+ */
 export function isAdmin(
-  user: Pick<AuthUser, 'email'> | null,
+  user: Pick<AuthUser, 'email' | 'emailConfirmed'> | null,
   profile: Pick<ProfileRecord, 'isAdmin' | 'email'> | null,
   config: Pick<BackendConfig, 'adminEmails'>,
 ): boolean {
   if (profile?.isAdmin) return true;
-  return isEnvAdmin(user?.email ?? profile?.email ?? null, config);
+  return isConfirmedEnvAdmin(user, config);
+}
+
+/** ADMIN_EMAILS match on the caller's token email, only when that email is confirmed. */
+export function isConfirmedEnvAdmin(
+  user: Pick<AuthUser, 'email' | 'emailConfirmed'> | null,
+  config: Pick<BackendConfig, 'adminEmails'>,
+): boolean {
+  return Boolean(user && user.emailConfirmed === true && isEnvAdmin(user.email, config));
 }
 
 export function isEnvAdmin(

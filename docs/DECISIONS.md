@@ -235,3 +235,23 @@ One line each: decision — reason.
 - `EXPO_PUBLIC_ALLOW_GUEST=0` hides the guest options and sends a signed-out device back to the welcome screen (root guard `inApp = onboarded && (allowGuest || signedIn)`).
 - Password minimum 8 characters on sign-up and reset (Supabase's default minimum is 6).
 - No new icon for "Signed in as": reuses `info` to avoid changing the design system.
+
+## AI settings in the dashboard
+
+- Provider, model and API keys live in `app_settings` row `'ai'` (server-only table: RLS on, no policies, no grants to anon/authenticated) and override the env per field: provider = dashboard ?? `AI_PROVIDER`; model = dashboard ?? `AI_MODEL` (only when the provider is `AI_PROVIDER`'s) ?? default; key = dashboard ?? env. No key for the chosen provider → mock with a reason naming both places to fix it.
+- Env vars stay the defaults and the fallback: no Supabase, no `app_settings` table (0002 not run) or a DB error → exactly `resolveAIConfig(env)` (today's behaviour). A missing table is quiet (env-only); other DB errors are logged.
+- Keys are AES-256-GCM encrypted with Web Crypto (`crypto.subtle`, same code on Vercel Node and in Jest), fresh 96-bit IV per save, provider id as additional data (a ciphertext moved to another provider fails). Key = SHA-256("leafnote-settings:" + `SETTINGS_ENCRYPTION_KEY` or the Supabase secret key) — no extra setup.
+- Rotating that material fails closed per key: the undecryptable key is ignored (env key used if set, else mock with "can't be decrypted, paste it again"), never surfaced as garbage. Re-saving under the new material fixes it.
+- The admin API never returns keys or ciphertext — only `last4`, the source (`dashboard`/`env`) and `updatedAt`; the env key's last 4 are shown too. Tests assert this by searching the JSON for the plaintext, ciphertext and IV.
+- Only `ADMIN_EMAILS` admins can PUT or run Test connection; `profiles.is_admin` admins get `canEdit: false` (GET only, PUT → 403 with a readable message) — a compromised dashboard-made admin can't swap keys or redirect AI traffic.
+- Key validation is loose: trimmed, 8–500 chars, no whitespace/control chars (blocking); a prefix that belongs to another provider (`sk-ant-`, `sk-or-`, `sk-`, `AIza`, longest match wins) only adds a `warnings` entry to the PUT response.
+- Switching provider without sending a model resets the saved model to null (model ids are provider-specific); `null` clears any field back to the env.
+- Effective config is cached per server instance for 30 s (one in-flight load shared; a failing load is cached too, so an outage costs one read per TTL); a save invalidates the saving instance immediately. The model adapter is memoised by provider/model/key, so a change needs no redeploy.
+- API route handlers now `await getServerDeps()`; `HandlerDeps.config` is the effective config, so usage rows, `/api/health` and `/api/admin/stats` report the effective provider/model with no handler changes.
+- Test connection: "Reply with the single word OK", 20 s timeout (Promise.race + abort, so a provider ignoring the signal still times out), no retries, 10 tests/min per admin; returns 200 `{ ok:false, error }` when the provider fails. Errors are sanitised: the key, key-shaped strings and 32+ char opaque tokens are redacted, HTTP status kept with a hint (401/403 key, 404 model, 429 credit).
+- Test calls are logged as `ai_usage` rows with endpoint `'test'` (they cost tokens and count toward the admin's own monthly total) — needs `0003_ai_usage_test_endpoint.sql` (drop/re-add the check constraint, idempotent); without it the insert fails, is logged, and the test still answers.
+- Draft provider/model are tested before saving (`POST …/test` takes `{ provider?, model? }` over the saved settings) so a bad model id is caught before it reaches users.
+- UI is a dedicated route `app/admin/ai.tsx` linked from the overview's AI line (not a card in the stats payload): it loads its own `GET /api/admin/ai-settings`, so key status is never part of the stats response. Saves are pessimistic (wait for the server, then receipt) — unlike user changes — because a failed key save must not look saved.
+- Suggested models: direct providers from the installed `@ai-sdk/*` model unions; OpenRouter ids from its `/api/v1/models` filtered to image input + tools + structured outputs. Free text always allowed (no spaces, ≤ 200 chars).
+- Concurrent edits are last-write-wins on the whole row (one owner edits; no optimistic locking).
+- ADMIN_EMAILS admin rights require a confirmed email (Supabase `email_confirmed_at`, looked up only for listed addresses and cached with the token): otherwise anyone could sign up with the owner's address first while email confirmation is off. `profiles.is_admin` admins are unaffected.

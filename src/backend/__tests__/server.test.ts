@@ -135,11 +135,15 @@ describe('authenticate', () => {
 describe('access rules', () => {
   const config = { adminEmails: ['boss@example.com'], defaultMonthlyTokens: 1_000 };
 
-  it('admin = ADMIN_EMAILS (case-insensitive) or profiles.is_admin', () => {
-    expect(isAdmin({ email: 'Boss@Example.com' }, null, config)).toBe(true);
+  it('admin = confirmed ADMIN_EMAILS email (case-insensitive) or profiles.is_admin', () => {
+    expect(isAdmin({ email: 'Boss@Example.com', emailConfirmed: true }, null, config)).toBe(true);
+    // Unconfirmed (or unchecked) owner address: someone may have signed up with it first.
+    expect(isAdmin({ email: 'boss@example.com', emailConfirmed: false }, null, config)).toBe(false);
+    expect(isAdmin({ email: 'boss@example.com' }, null, config)).toBe(false);
     expect(isAdmin({ email: 'a@x.io' }, { isAdmin: true, email: 'a@x.io' }, config)).toBe(true);
     expect(isAdmin({ email: 'a@x.io' }, { isAdmin: false, email: 'a@x.io' }, config)).toBe(false);
-    expect(isAdmin({ email: null }, { isAdmin: false, email: 'boss@example.com' }, config)).toBe(true);
+    // The profile's stored email is not trusted for env-admin rights.
+    expect(isAdmin({ email: null }, { isAdmin: false, email: 'boss@example.com' }, config)).toBe(false);
     expect(isEnvAdmin(null, config)).toBe(false);
   });
 

@@ -2,7 +2,14 @@
  * Deterministic, realistic admin stats (40 users, 30 days) for tests and the dev-only `?adminDemo=1`
  * preview. Never used against the real API.
  */
-import type { AdminDay, AdminStats, AdminUser } from '@/backend/contract';
+import type {
+  AdminDay,
+  AdminStats,
+  AdminUser,
+  AIProviderId,
+  AISettings,
+  AISettingsPut,
+} from '@/backend/contract';
 import { DEFAULT_MONTHLY_TOKENS } from '@/backend/contract';
 
 const NAMES = [
@@ -190,4 +197,140 @@ export function createAdminFixture(
         ],
     users,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* AI settings fixture (tests and ?adminDemo=1)                                */
+/* -------------------------------------------------------------------------- */
+
+const DEMO_PROVIDERS: Omit<AISettings['providers'][number], 'key'>[] = [
+  {
+    id: 'anthropic',
+    label: 'Anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    suggestedModels: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+    keyEnv: 'ANTHROPIC_API_KEY',
+  },
+  {
+    id: 'google',
+    label: 'Google Gemini',
+    defaultModel: 'gemini-3.5-flash',
+    suggestedModels: ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+    keyEnv: 'GOOGLE_GENERATIVE_AI_API_KEY',
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    defaultModel: 'gpt-5.4-mini',
+    suggestedModels: ['gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-6-luna'],
+    keyEnv: 'OPENAI_API_KEY',
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    defaultModel: 'google/gemini-3.5-flash',
+    suggestedModels: ['google/gemini-3.5-flash', 'anthropic/claude-haiku-5.5', 'openai/gpt-5.4-mini'],
+    keyEnv: 'OPENROUTER_API_KEY',
+  },
+  { id: 'mock', label: 'Mock', defaultModel: 'mock', suggestedModels: [], keyEnv: null },
+];
+
+const NO_KEY = { source: null, last4: null, updatedAt: null, unreadable: false };
+
+/** Env: Google with a key; dashboard: Anthropic with a saved key (so the dashboard wins). */
+export function createAISettingsFixture(overrides: Partial<AISettings> = {}): AISettings {
+  return recompute({
+    effective: {
+      provider: 'anthropic',
+      model: 'claude-haiku-5-5',
+      mock: false,
+      chosen: 'anthropic',
+      source: 'dashboard',
+      modelSource: 'default',
+      keySource: 'dashboard',
+    },
+    saved: {
+      provider: 'anthropic',
+      model: null,
+      updatedAt: '2026-11-28T09:14:00.000Z',
+      updatedBy: 'owner@leafnote.app',
+    },
+    env: { provider: 'google', model: null },
+    providers: DEMO_PROVIDERS.map((p) => ({
+      ...p,
+      key:
+        p.id === 'anthropic'
+          ? { source: 'dashboard', last4: 'x9Qa', updatedAt: '2026-11-28T09:14:00.000Z', unreadable: false }
+          : p.id === 'google'
+            ? { source: 'env', last4: 'k3Zt', updatedAt: null, unreadable: false }
+            : NO_KEY,
+    })),
+    canEdit: true,
+    ...overrides,
+  });
+}
+
+/** Same precedence as the server (dashboard over env over defaults), for the demo only. */
+function recompute(s: AISettings): AISettings {
+  const chosen: AIProviderId | null = s.saved.provider ?? s.env.provider;
+  const source = s.saved.provider ? 'dashboard' : s.env.provider ? 'env' : 'default';
+  const p = chosen ? s.providers.find((x) => x.id === chosen) : undefined;
+  if (!chosen || chosen === 'mock' || !p?.key.source) {
+    return {
+      ...s,
+      effective: {
+        provider: 'mock',
+        model: 'mock',
+        mock: true,
+        reason: !chosen
+          ? 'No provider chosen: pick one in the dashboard or set AI_PROVIDER'
+          : chosen === 'mock'
+            ? 'Mock selected in the dashboard'
+            : `No ${p?.label ?? chosen} API key: paste one in the dashboard or set ${p?.keyEnv ?? 'its key'}.`,
+        chosen: chosen ?? 'mock',
+        source,
+        modelSource: 'default',
+        keySource: null,
+      },
+    };
+  }
+  const envModel = s.env.provider === chosen ? s.env.model : null;
+  return {
+    ...s,
+    effective: {
+      provider: chosen,
+      model: s.saved.model ?? envModel ?? p.defaultModel,
+      mock: false,
+      chosen,
+      source,
+      modelSource: s.saved.model ? 'dashboard' : envModel ? 'env' : 'default',
+      keySource: p.key.source,
+    },
+  };
+}
+
+/** The demo's PUT: same field rules as the server, keys reduced to their last 4. */
+export function applyDemoAISettings(s: AISettings, patch: AISettingsPut, now = new Date()): AISettings {
+  const saved = { ...s.saved, updatedAt: now.toISOString(), updatedBy: 'you (demo)' };
+  if (patch.provider !== undefined) {
+    if (patch.provider !== s.saved.provider && patch.model === undefined) saved.model = null;
+    saved.provider = patch.provider;
+  }
+  if (patch.model !== undefined) saved.model = patch.model;
+  const providers = s.providers.map((p) => {
+    const k = patch.keys?.[p.id as keyof NonNullable<AISettingsPut['keys']>];
+    if (k === undefined) return p;
+    if (k === null) return { ...p, key: NO_KEY };
+    const key = k.trim();
+    return {
+      ...p,
+      key: {
+        source: 'dashboard' as const,
+        last4: key.slice(-4),
+        updatedAt: now.toISOString(),
+        unreadable: false,
+      },
+    };
+  });
+  return recompute({ ...s, saved, providers, warnings: undefined });
 }
