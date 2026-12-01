@@ -27,6 +27,7 @@ function expect(actual) {
 }
 
 const MIGRATION = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+const MIGRATION_2 = readFileSync(new URL('../migrations/0002_app_settings.sql', import.meta.url), 'utf8');
 
 const SUPABASE_STANDINS = `
   create role anon nologin;
@@ -136,6 +137,8 @@ before(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STANDINS);
   await db.exec(MIGRATION);
+  await db.exec(MIGRATION_2);
+  await db.exec(MIGRATION_2); // idempotent
   await createUser(A, 'ada@example.com', { display_name: 'Ada' });
   await createUser(B, 'bo@example.com');
   await asUser(A, (tx) => seedPlantData(tx, 'a'));
@@ -430,5 +433,26 @@ describe('migration 0001_init', () => {
     }
     expect(await rows(db, 'select 1 from public.plants where user_id = $1', [B])).toHaveLength(1);
     expect(await rows(db, 'select 1 from public.ai_usage where user_id = $1', [B])).toHaveLength(1);
+  });
+
+  it('app_settings: only the server can read or write it', async () => {
+    await db.query(`insert into public.app_settings (key, value) values ('ai', '{"provider":"anthropic"}')`);
+    for (const who of [{ role: 'authenticated', uid: B }, { role: 'anon' }]) {
+      expect(await denied(as(who, (tx) => tx.query('select * from public.app_settings')))).toMatch(
+        /permission denied/,
+      );
+      expect(
+        await denied(
+          as(who, (tx) => tx.query(`update public.app_settings set value = '{}' where key = 'ai'`)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await denied(as(who, (tx) => tx.query(`insert into public.app_settings (key) values ('x')`))),
+      ).toMatch(/permission denied/);
+    }
+    const viaService = await as({ role: 'service_role' }, (tx) =>
+      rows(tx, `select value->>'provider' as provider from public.app_settings where key = 'ai'`),
+    );
+    expect(viaService[0].provider).toBe('anthropic');
   });
 });
