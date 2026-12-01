@@ -97,8 +97,8 @@ export function AdminForbidden() {
         <Text variant="title">This account isn’t an admin.</Text>
         <Text variant="body" tone="muted" style={styles.para}>
           Admins are listed in the server’s {SERVER_ENV.adminEmails} variable (comma-separated emails), or
-          have profiles.is_admin set in the database. Ask an existing admin to switch it on for you, then
-          come back.
+          have profiles.is_admin set in the database. Ask an existing admin to switch it on for you, then come
+          back.
         </Text>
         <Button
           label="Use another account"

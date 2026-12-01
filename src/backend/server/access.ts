@@ -13,7 +13,10 @@ export function isAdmin(
   return isEnvAdmin(user?.email ?? profile?.email ?? null, config);
 }
 
-export function isEnvAdmin(email: string | null | undefined, config: Pick<BackendConfig, 'adminEmails'>): boolean {
+export function isEnvAdmin(
+  email: string | null | undefined,
+  config: Pick<BackendConfig, 'adminEmails'>,
+): boolean {
   const e = email?.trim().toLowerCase();
   return Boolean(e && config.adminEmails.includes(e));
 }
@@ -45,7 +48,9 @@ export async function getAIAccess(
 }
 
 /** The gate for a real-LLM call: null = allowed. A limit of 0 means "no AI". */
-export function aiAccessError(access: AIAccess): Extract<ApiErrorCode, 'ai_disabled' | 'quota_exceeded'> | null {
+export function aiAccessError(
+  access: AIAccess,
+): Extract<ApiErrorCode, 'ai_disabled' | 'quota_exceeded'> | null {
   if (!access.enabled) return 'ai_disabled';
   if (access.tokensThisMonth >= access.monthlyLimit) return 'quota_exceeded';
   return null;

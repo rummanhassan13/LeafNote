@@ -73,8 +73,9 @@
     "export:web": "expo export -p web",
     "serve:web": "expo serve",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm test",
-    "vercel-build": "expo export -p web"
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:db",
+    "vercel-build": "expo export -p web",
+    "test:db": "node --test \"supabase/tests/*.db.mjs\""
   },
   "private": true
 }

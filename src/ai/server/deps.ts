@@ -2,6 +2,8 @@
  * Process-wide handler dependencies for the API routes (server only).
  * Imports `llm.ts` statically, so keep this out of tests and client code.
  */
+import { getBackendServer } from '@/backend/server';
+
 import { resolveAIConfig } from './config';
 import type { HandlerDeps } from './handlers';
 import { createLLM } from './llm';
@@ -22,6 +24,6 @@ export function getServerDeps(): HandlerDeps {
       config = { provider: 'mock', model: 'mock', mock: true, reason: `Model setup failed: ${message}` };
     }
   }
-  cached = { config, llm, limiters: createRateLimiters() };
+  cached = { config, llm, limiters: createRateLimiters(), backend: getBackendServer(process.env) };
   return cached;
 }

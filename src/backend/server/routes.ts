@@ -14,12 +14,7 @@ import {
 } from '../contract';
 import { apiError, MESSAGES, NO_STORE } from './http';
 import { clampDays } from './server';
-import {
-  BackendUnavailableError,
-  type AuthUser,
-  type BackendServer,
-  type ProfileRecord,
-} from './types';
+import { BackendUnavailableError, type AuthUser, type BackendServer, type ProfileRecord } from './types';
 
 export interface RouteDeps {
   /** null when SUPABASE_URL / secret key are missing. */

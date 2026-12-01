@@ -109,7 +109,8 @@ async function request(
 
   if (!res.ok) {
     const obj = (json && typeof json === 'object' ? json : {}) as { error?: unknown; code?: unknown };
-    const message = typeof obj.error === 'string' && obj.error ? obj.error : `Request failed (${res.status}).`;
+    const message =
+      typeof obj.error === 'string' && obj.error ? obj.error : `Request failed (${res.status}).`;
     throw new AdminApiError(codeForStatus(res.status, obj.code), message, res.status);
   }
   return json;

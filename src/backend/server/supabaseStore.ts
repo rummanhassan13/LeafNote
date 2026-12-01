@@ -95,7 +95,10 @@ export function createSupabaseStore(client: () => SupabaseClient): BackendStore 
       const claims = data?.claims;
       if (!claims?.sub || claims.role !== 'authenticated' || claims.is_anonymous === true) return null;
       return {
-        user: { id: claims.sub, email: typeof claims.email === 'string' && claims.email ? claims.email : null },
+        user: {
+          id: claims.sub,
+          email: typeof claims.email === 'string' && claims.email ? claims.email : null,
+        },
         expiresAt: typeof claims.exp === 'number' ? claims.exp * 1000 : undefined,
       };
     },
@@ -112,7 +115,8 @@ export function createSupabaseStore(client: () => SupabaseClient): BackendStore 
       }
       if (!data?.user) return null;
       const meta = data.user.user_metadata as Record<string, unknown> | undefined;
-      const displayName = typeof meta?.display_name === 'string' && meta.display_name ? meta.display_name : null;
+      const displayName =
+        typeof meta?.display_name === 'string' && meta.display_name ? meta.display_name : null;
       const { error: insertError } = await client()
         .from(TABLES.profiles)
         .upsert(
@@ -159,7 +163,11 @@ export function createSupabaseStore(client: () => SupabaseClient): BackendStore 
     adminAIByModel: () => rpcAll<AdminByModelRow>('admin_ai_by_model'),
 
     async updateProfileFlags(userId, patch) {
-      const { data, error } = await client().from(TABLES.profiles).update(patch).eq('id', userId).select('id');
+      const { data, error } = await client()
+        .from(TABLES.profiles)
+        .update(patch)
+        .eq('id', userId)
+        .select('id');
       if (error) unavailable('profile update', error);
       return (data ?? []).length > 0;
     },

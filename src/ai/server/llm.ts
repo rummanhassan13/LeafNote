@@ -46,6 +46,7 @@ import {
 } from '../schemas';
 import type { AIConfig } from './config';
 import type { LLM } from './handlers';
+import { usageFromError, type UsageMeter } from './usage';
 
 export function getModel(config: AIConfig): LanguageModel {
   const apiKey = config.apiKey;
@@ -74,7 +75,13 @@ function withTimeout(signal?: AbortSignal): AbortSignal {
 export async function generateStructured<S extends z.ZodType>(
   model: LanguageModel,
   schema: S,
-  opts: { instructions: string; prompt?: string; messages?: ModelMessage[]; signal?: AbortSignal },
+  opts: {
+    instructions: string;
+    prompt?: string;
+    messages?: ModelMessage[];
+    signal?: AbortSignal;
+    meter?: UsageMeter;
+  },
 ): Promise<z.infer<S>> {
   const base = {
     model,
@@ -83,9 +90,18 @@ export async function generateStructured<S extends z.ZodType>(
     abortSignal: withTimeout(opts.signal),
     maxRetries: 1,
   };
-  const result = opts.messages
-    ? await generateText({ ...base, messages: opts.messages })
-    : await generateText({ ...base, prompt: opts.prompt ?? '' });
+  let result;
+  try {
+    result = opts.messages
+      ? await generateText({ ...base, messages: opts.messages })
+      : await generateText({ ...base, prompt: opts.prompt ?? '' });
+  } catch (e) {
+    // e.g. NoObjectGeneratedError carries the usage of the call that produced unusable output.
+    opts.meter?.add(usageFromError(e));
+    throw e;
+  }
+  // v7: `usage` is aggregated over all steps (`totalUsage` is deprecated).
+  opts.meter?.add(result.usage);
   return schema.parse(result.output);
 }
 
@@ -199,6 +215,7 @@ export async function* streamChat(
   model: LanguageModel,
   req: ChatRequest,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): AsyncGenerator<ChatEvent> {
   const result = streamText({
     model,
@@ -236,6 +253,10 @@ export async function* streamChat(
           yield { type: 'action', id: part.toolCallId, action: out.action, summary: out.summary };
         break;
       }
+      case 'finish-step':
+        // Per-step usage, so aborted or failed streams still count the steps that completed.
+        meter?.add(part.usage);
+        break;
       case 'error':
         throw part.error instanceof Error ? part.error : new Error(String(part.error));
       default:
@@ -252,7 +273,7 @@ export function createLLM(config: AIConfig): LLM {
   const model = getModel(config);
   return {
     model: config.model,
-    identify: (req, signal) =>
+    identify: (req, signal, meter) =>
       generateStructured(model, IdentifyLLMOutputSchema, {
         instructions: IDENTIFY_INSTRUCTIONS,
         messages: [
@@ -265,25 +286,29 @@ export function createLLM(config: AIConfig): LLM {
           },
         ],
         signal,
+        meter,
       }),
-    profile: (req, signal) =>
+    profile: (req, signal, meter) =>
       generateStructured(model, ProfileAIOutputSchema, {
         instructions: PROFILE_INSTRUCTIONS,
         prompt: buildProfilePrompt(req),
         signal,
+        meter,
       }),
-    brief: (input, signal) =>
+    brief: (input, signal, meter) =>
       generateStructured(model, BriefCopySchema, {
         instructions: BRIEF_INSTRUCTIONS,
         prompt: buildBriefPrompt(input),
         signal,
+        meter,
       }),
-    alertCopy: (req, signal) =>
+    alertCopy: (req, signal, meter) =>
       generateStructured(model, AlertCopyLLMOutputSchema, {
         instructions: ALERT_COPY_INSTRUCTIONS,
         prompt: buildAlertCopyPrompt(req),
         signal,
+        meter,
       }),
-    chat: (req, signal) => streamChat(model, req, signal),
+    chat: (req, signal, meter) => streamChat(model, req, signal, meter),
   };
 }

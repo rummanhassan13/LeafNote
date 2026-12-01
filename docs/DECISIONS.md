@@ -176,3 +176,37 @@ One line each: decision — reason.
 - Settings: Temperature/Appearance rows get icons so all labels share one left edge; the system theme option reads "Auto" (a11y label "Match system") so it never truncates at 390 px.
 - README screenshots (`docs/screenshots/`) are taken from the dev server with Open-Meteo stubbed by the recorded Lisbon fixture shifted to today, demo loaded, then the browser clock advanced 2 days so Basil is genuinely due.
 - OpenRouter added as a fourth provider via the official `@openrouter/ai-sdk-provider` (peer `ai@^7`); default `google/gemini-3.5-flash` (vision + tools + JSON per OpenRouter's model list) — one key reaches many vendors.
+
+## admin dashboard
+
+- `/admin` is a root-stack route group outside the tab bar; `app/admin/_layout.tsx` loads `/api/admin/stats?days=30` once (`AdminDataProvider`) and gates every admin route (not configured → signed out → not an admin → loading → error with retry → ready). User pages read the same payload; PATCH results are merged back into it.
+- The gate re-checks on focus only when signed out / forbidden, so returning from `/auth/sign-in?next=%2Fadmin` (or being made an admin) needs no reload.
+- `src/backend/adminClient.ts` validates every response with the contract schemas; a malformed payload is an `invalid_response` error (error state with retry), never a half-rendered screen. Base URL: '' on web, `getApiBaseUrl()` elsewhere.
+- User changes are optimistic: applied at once, replaced by the server's user on success (receipt with before → after and an Undo that PATCHes the previous values back), rolled back with a "Couldn't save … Change rolled back" receipt on failure. Turning AI off and any admin change ask first in a Sheet; turning AI on and allowance changes don't.
+- Dev-only `?adminDemo=1` (`__DEV__` + web) renders a deterministic fixture (40 users, 30 days) entirely client-side and makes no request, so it can't bypass auth on the real API; `?adminDemo=fail` previews the rollback. Used for screenshots because `getAccessToken()` is still a stub and Playwright can't inject a session into it.
+- Daily chart = small multiples (sign-ups and AI calls as separate single-series column panels sharing one x-axis, tokens as a second view) — the series differ by ~100×, and a dual y-axis would invent correlations. One hue (moss) for every panel; the panel title names the series, so there is no legend; only the peak is labelled.
+- Chart values are reachable four ways: hover, press, keyboard focus (one focusable hit column per day spanning all panels, values in a readout line above), a one-sentence text summary, and a "Show as table" view.
+- Headline figures are large Fraunces numbers with proportional (lining) figures, per the brief — the dataviz default is sans for hero figures, but here they are a ledger row in the editorial style, not a single hero; tables keep tabular figures.
+- Allowance meter: moss on a mossSoft track, clay on claySoft past 80 % (with the percentage in clayInk text, so it's never colour alone); an allowance of 0 reads as 0 % / "Off".
+- Users table switches from columns (≥ 860 px) to stacked rows on phones; search matches email and display name, sort is newest joined / most recently seen / most tokens, 50 rows per page.
+
+## accounts (backend)
+
+- Server code is framework-free and injected: `BackendStore` (data access: `createSupabaseStore` in production, `createMemoryStore` in tests) under `createBackendServer` (token cache, access rules, admin stats) — the same logic runs against both, and no test touches the network.
+- Tokens are verified with `auth.getClaims(token)` on the service-role client — local JWKS verification for asymmetric signing keys, an Auth-server round trip for legacy HS256; verified tokens are cached ≤ 60 s (never past `exp`), so a sign-out/ban takes effect within a minute at the latest (and within the JWT lifetime for asymmetric keys).
+- Anonymous Supabase sessions (`is_anonymous`) and non-`authenticated` roles count as signed out — "account required" means a real account.
+- A verified token whose profile is gone counts as signed out (deleted account); a missing profile for an existing auth user (created before the migration) is provisioned on first use instead of a backfill migration.
+- `profiles.last_seen_at` is bumped from `authenticate` at most every 10 min per user per server instance.
+- Supabase unreachable or erroring → 503 `{ code: 'not_configured' }` with an "unavailable" message (no new error code; the contract enum is shared) — AI routes fail closed (quota can't be checked), and the client falls back to its on-device mock on any non-2xx.
+- AI gate order: device rate limit → account gate → per-user rate limit (`u:<id>`, same buckets) → body validation, so signed-out callers get 401 before body errors and one account can't multiply its limit across device ids.
+- Gating applies only when a backend is configured AND a real model is active; on the mock, a token is only used to key the rate limiter (errors ignored) and nothing is recorded.
+- With `AI_REQUIRE_ACCOUNT=false`, signed-out calls are allowed and recorded with `user_id = null`; signed-in callers still get `ai_disabled`/`quota_exceeded`.
+- Quota is checked before the call (`tokens this month ≥ limit`), so one call may overshoot the allowance; a limit of 0 means no AI.
+- Usage = provider-reported tokens via a per-request `UsageMeter` passed as an optional last argument to every `LLM` method: `generateText` → `result.usage` (v7 aggregates all steps; `totalUsage` is deprecated), `NoObjectGeneratedError.usage` when output was unusable, `streamText` → each `finish-step` part's `usage` (so aborted/failed streams still count completed steps). One `ai_usage` row per real-LLM request; `ok` = the response came from the AI (`source: 'ai'`, chat ended with `done:ai` and no `error`).
+- Usage is recorded before the JSON response is returned and in the chat generator's `finally` (runs on completion, failure and client cancel) — awaited, so serverless runtimes don't drop it; insert failures are logged, never surfaced.
+- Admin = `ADMIN_EMAILS` (case-insensitive) OR `profiles.is_admin`; `AdminUser.isAdmin` reports the effective value.
+- Admins cannot remove their own admin flag (covers the last-admin lockout without counting admins), and an `ADMIN_EMAILS` admin can't be demoted via the API (403 `forbidden`, "remove them there").
+- `totals.activeUsers7d` = max(users with `last_seen_at` in 7 days, busiest day's `admin_daily.active_users` in the last 7 days) — per-day distinct counts can't be summed; `aiCallsMonth`/`tokensMonth` come from `admin_ai_by_model` so account-less calls count; `plants` sums active plants.
+- `GET /api/admin/stats?days=` clamps to 1–365 (default 30); admin RPCs are paged with `.range()` past PostgREST's 1000-row cap.
+- `DELETE /api/account` removes `plant-photos/<uid>/…` recursively (folders up to 5 deep) before `auth.admin.deleteUser` — Supabase refuses to delete a user who owns storage objects; every table cascades from `auth.users`.
+- Database tests run PGlite with `node --test` (`npm run test:db`, `supabase/tests/*.db.mjs`) — PGlite loads its WASM via dynamic `import()`/`import.meta`, which Jest's CJS VM can't run without `--experimental-vm-modules`; Supabase's `auth`/`storage`/roles are minimal stand-ins (anon keeps Supabase's default SELECT on `profiles`, so "anon sees nothing" there is RLS returning zero rows).

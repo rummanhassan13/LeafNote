@@ -28,7 +28,8 @@ export function createAuthCache(): AuthCache {
 
 /** Drop everything cached for a user (e.g. after deleting the account). */
 export function forgetUser(cache: AuthCache, userId: string): void {
-  for (const [token, entry] of cache.tokens) if (entry.verified.user.id === userId) cache.tokens.delete(token);
+  for (const [token, entry] of cache.tokens)
+    if (entry.verified.user.id === userId) cache.tokens.delete(token);
   cache.lastSeen.delete(userId);
 }
 

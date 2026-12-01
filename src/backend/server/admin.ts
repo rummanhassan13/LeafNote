@@ -8,7 +8,9 @@ import type { BackendConfig } from './config';
 
 let cached: { key: string; client: SupabaseClient } | null = null;
 
-export function getAdminClient(config: Pick<BackendConfig, 'configured' | 'url' | 'secretKey'>): SupabaseClient {
+export function getAdminClient(
+  config: Pick<BackendConfig, 'configured' | 'url' | 'secretKey'>,
+): SupabaseClient {
   if (!config.configured) throw new Error('Supabase is not configured (SUPABASE_URL / SUPABASE_SECRET_KEY).');
   const key = `${config.url}\n${config.secretKey}`;
   if (cached?.key === key) return cached.client;

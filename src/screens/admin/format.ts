@@ -89,8 +89,7 @@ export function filterAndSortUsers(users: readonly AdminUser[], query: string, s
   const q = query.trim().toLowerCase();
   const filtered = q
     ? users.filter(
-        (u) =>
-          (u.email ?? '').toLowerCase().includes(q) || (u.displayName ?? '').toLowerCase().includes(q),
+        (u) => (u.email ?? '').toLowerCase().includes(q) || (u.displayName ?? '').toLowerCase().includes(q),
       )
     : [...users];
   const time = (iso: string | null) => (iso ? new Date(iso).getTime() || 0 : 0);

@@ -3,12 +3,17 @@
  * model adapter is injected through `deps.llm` (see `deps.ts` / `llm.ts`), so
  * tests run against the mock path or a fake LLM.
  *
- * Every handler: rate limit → parse JSON → Zod-validate (400 on failure; unknown
- * keys such as lat/lon are stripped) → LLM or mock → Zod-validate output.
+ * Every handler: rate limit (device) → account gate (only when Supabase is configured and a real
+ * model is active: 401 auth_required / 403 ai_disabled / 429 quota_exceeded) → rate limit (user) →
+ * parse JSON → Zod-validate (400 on failure; unknown keys such as lat/lon are stripped) → LLM or mock
+ * → Zod-validate output → record token usage (real-LLM calls only, ok=false when it fell back).
  * On any LLM error the handler falls back to the mock and marks `source: 'mock'`.
  */
 import type { z } from 'zod';
 
+import { aiAccessError } from '@/backend/server/access';
+import { apiError, MESSAGES } from '@/backend/server/http';
+import { BackendUnavailableError, type AIEndpoint, type BackendServer } from '@/backend/server/types';
 import type { BriefInput, ProposedAction } from '@/core/types';
 
 import { mockAlertCopy, mockBrief, mockChatStream, mockIdentify, mockProfile } from '../mock';
@@ -47,17 +52,23 @@ import {
 import type { AIConfig } from './config';
 import { encodeNDJSON, NDJSON_CONTENT_TYPE } from './ndjson';
 import { rateLimitKey, type RateBucket, type RateLimiters } from './rateLimit';
+import { createUsageMeter, type UsageMeter } from './usage';
 
 /** The model adapter. Implemented by `llm.ts` (the only module importing `ai`). */
 export interface LLM {
   /** Model id, reported in profile responses. */
   readonly model: string;
-  identify(req: IdentifyRequest & { mimeType: string }, signal?: AbortSignal): Promise<IdentifyLLMOutput>;
-  profile(req: ProfileRequest, signal?: AbortSignal): Promise<ProfileAIOutput>;
-  brief(input: BriefInput, signal?: AbortSignal): Promise<BriefCopy>;
-  alertCopy(req: AlertCopyRequest, signal?: AbortSignal): Promise<AlertCopyLLMOutput>;
+  // `meter` receives the provider-reported token usage of each call (also for failed/aborted calls when known).
+  identify(
+    req: IdentifyRequest & { mimeType: string },
+    signal?: AbortSignal,
+    meter?: UsageMeter,
+  ): Promise<IdentifyLLMOutput>;
+  profile(req: ProfileRequest, signal?: AbortSignal, meter?: UsageMeter): Promise<ProfileAIOutput>;
+  brief(input: BriefInput, signal?: AbortSignal, meter?: UsageMeter): Promise<BriefCopy>;
+  alertCopy(req: AlertCopyRequest, signal?: AbortSignal, meter?: UsageMeter): Promise<AlertCopyLLMOutput>;
   /** Chat events without the final `done`. Should throw (not emit) on a provider error before any output. */
-  chat(req: ChatRequest, signal?: AbortSignal): AsyncIterable<ChatEvent>;
+  chat(req: ChatRequest, signal?: AbortSignal, meter?: UsageMeter): AsyncIterable<ChatEvent>;
 }
 
 export interface HandlerDeps {
@@ -65,6 +76,8 @@ export interface HandlerDeps {
   /** `null`/absent → mock. */
   llm?: LLM | null;
   limiters?: RateLimiters;
+  /** Accounts (Supabase). `null`/absent → no gating and no usage recording (local-only prototype). */
+  backend?: BackendServer | null;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -85,10 +98,15 @@ function zodMessage(error: z.ZodError): string {
     .join('; ');
 }
 
-function checkRate(request: Request, deps: HandlerDeps, bucket: RateBucket): Response | null {
+function checkRate(
+  request: Request,
+  deps: HandlerDeps,
+  bucket: RateBucket,
+  key = rateLimitKey(request.headers),
+): Response | null {
   const limiter = deps.limiters?.[bucket];
   if (!limiter) return null;
-  const res = limiter.check(rateLimitKey(request.headers));
+  const res = limiter.check(key);
   if (res.ok) return null;
   return jsonError(429, 'Too many requests. Please wait a moment and try again.', {
     'retry-after': String(res.retryAfterSec),
@@ -122,23 +140,131 @@ function logError(deps: HandlerDeps, what: string, e: unknown) {
   );
 }
 
-async function jsonRoute<S extends z.ZodType, R>(
+const ENDPOINT: Record<RateBucket, AIEndpoint> = {
+  identify: 'identify',
+  profile: 'profile',
+  brief: 'brief',
+  alertCopy: 'alert-copy',
+  chat: 'chat',
+};
+
+/** Who is calling (null = signed out or accounts not configured). */
+export interface AICaller {
+  userId: string | null;
+}
+
+/**
+ * The account gate. Only enforced when a backend is configured AND a real model is active (the mock
+ * costs nothing): requireAccount → 401 without a valid token; disabled → 403; over quota → 429.
+ * Signed-in callers are checked for ai_disabled/quota even when accounts aren't required.
+ * Supabase unreachable → 503 (the app falls back to its on-device mock on any non-2xx).
+ */
+export async function gateAI(
+  request: Request,
+  deps: HandlerDeps,
+): Promise<{ ok: true; caller: AICaller } | { ok: false; response: Response }> {
+  const backend = deps.backend;
+  if (!backend?.config.configured) return { ok: true, caller: { userId: null } };
+
+  if (!activeLLM(deps)) {
+    // Mock provider: no gating. Identify the caller only to key the rate limiter.
+    try {
+      const { user } = await backend.authenticate(request);
+      return { ok: true, caller: { userId: user?.id ?? null } };
+    } catch {
+      return { ok: true, caller: { userId: null } };
+    }
+  }
+
+  try {
+    const { user } = await backend.authenticate(request);
+    if (!user) {
+      return backend.config.requireAccount
+        ? { ok: false, response: apiError(401, 'auth_required', MESSAGES.auth_required) }
+        : { ok: true, caller: { userId: null } };
+    }
+    const access = await backend.getAIAccess(user.id);
+    if (!access) return { ok: false, response: apiError(401, 'auth_required', MESSAGES.auth_required) };
+    const denied = aiAccessError(access);
+    if (denied) {
+      return {
+        ok: false,
+        response: apiError(denied === 'ai_disabled' ? 403 : 429, denied, MESSAGES[denied]),
+      };
+    }
+    return { ok: true, caller: { userId: user.id } };
+  } catch (e) {
+    (deps.log ?? ((m: string, err?: unknown) => console.warn(m, err instanceof Error ? err.message : err)))(
+      '[ai] account check failed',
+      e,
+    );
+    return {
+      ok: false,
+      response:
+        e instanceof BackendUnavailableError
+          ? apiError(503, 'not_configured', MESSAGES.unavailable)
+          : apiError(500, null, 'Something went wrong. Please try again.'),
+    };
+  }
+}
+
+/** Device limit → account gate → per-user limit (a signed-in user can't dodge it by rotating device ids). */
+async function admit(
+  request: Request,
+  deps: HandlerDeps,
+  bucket: RateBucket,
+): Promise<{ ok: true; caller: AICaller } | { ok: false; response: Response }> {
+  const limited = checkRate(request, deps, bucket);
+  if (limited) return { ok: false, response: limited };
+  const gate = await gateAI(request, deps);
+  if (!gate.ok) return gate;
+  if (gate.caller.userId) {
+    const userLimited = checkRate(request, deps, bucket, `u:${gate.caller.userId}`);
+    if (userLimited) return { ok: false, response: userLimited };
+  }
+  return gate;
+}
+
+/** Store one ai_usage row for a real-LLM call. No-op without a backend or on the mock. Never throws. */
+async function recordCall(
+  deps: HandlerDeps,
+  caller: AICaller,
+  bucket: RateBucket,
+  meter: UsageMeter,
+  ok: boolean,
+): Promise<void> {
+  const llm = activeLLM(deps);
+  if (!llm || !deps.backend?.config.configured) return;
+  await deps.backend.recordUsage({
+    userId: caller.userId,
+    endpoint: ENDPOINT[bucket],
+    provider: deps.config.provider,
+    model: llm.model,
+    ...meter.totals,
+    ok,
+  });
+}
+
+async function jsonRoute<S extends z.ZodType, R extends { source: 'ai' | 'mock' }>(
   request: Request,
   deps: HandlerDeps,
   bucket: RateBucket,
   schema: S,
   output: z.ZodType<R>,
-  run: (body: z.infer<S>) => Promise<R>,
+  run: (body: z.infer<S>, meter: UsageMeter) => Promise<R>,
 ): Promise<Response> {
-  const limited = checkRate(request, deps, bucket);
-  if (limited) return limited;
+  const admitted = await admit(request, deps, bucket);
+  if (!admitted.ok) return admitted.response;
   const body = await readBody(request, schema);
   if (!body.ok) return body.response;
+  const meter = createUsageMeter();
   try {
-    const result = output.parse(await run(body.data));
+    const result = output.parse(await run(body.data, meter));
+    await recordCall(deps, admitted.caller, bucket, meter, result.source === 'ai');
     return Response.json(result, { headers: NO_STORE });
   } catch (e) {
     logError(deps, bucket, e);
+    await recordCall(deps, admitted.caller, bucket, meter, false);
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }
@@ -185,12 +311,13 @@ export async function identify(
   body: IdentifyRequest,
   deps: HandlerDeps,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): Promise<IdentifyResponse> {
   const { base64, mimeType } = splitDataUri(body.imageBase64, body.mimeType ?? 'image/jpeg');
   const llm = activeLLM(deps);
   if (llm) {
     try {
-      const out = await llm.identify({ imageBase64: base64, mimeType }, signal);
+      const out = await llm.identify({ imageBase64: base64, mimeType }, signal, meter);
       const candidates = normalizeCandidates(
         out.candidates,
         mockIdentify({ imageBase64: base64 }).candidates,
@@ -204,8 +331,8 @@ export async function identify(
 }
 
 export function handleIdentify(request: Request, deps: HandlerDeps): Promise<Response> {
-  return jsonRoute(request, deps, 'identify', IdentifyRequestSchema, IdentifyResponseSchema, (b) =>
-    identify(b, deps, request.signal),
+  return jsonRoute(request, deps, 'identify', IdentifyRequestSchema, IdentifyResponseSchema, (b, meter) =>
+    identify(b, deps, request.signal, meter),
   );
 }
 
@@ -217,11 +344,12 @@ export async function profile(
   body: ProfileRequest,
   deps: HandlerDeps,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): Promise<ProfileResponse> {
   const llm = activeLLM(deps);
   if (llm) {
     try {
-      const out = ProfileAIOutputSchema.parse(await llm.profile(body, signal));
+      const out = ProfileAIOutputSchema.parse(await llm.profile(body, signal, meter));
       out.growingSeasonMonths = [...new Set(out.growingSeasonMonths)].sort((a, b) => a - b);
       return { profile: out, model: llm.model, source: 'ai' };
     } catch (e) {
@@ -232,8 +360,8 @@ export async function profile(
 }
 
 export function handleProfile(request: Request, deps: HandlerDeps): Promise<Response> {
-  return jsonRoute(request, deps, 'profile', ProfileRequestSchema, ProfileResponseSchema, (b) =>
-    profile(b, deps, request.signal),
+  return jsonRoute(request, deps, 'profile', ProfileRequestSchema, ProfileResponseSchema, (b, meter) =>
+    profile(b, deps, request.signal, meter),
   );
 }
 
@@ -245,11 +373,12 @@ export async function brief(
   input: BriefInput,
   deps: HandlerDeps,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): Promise<BriefResponse> {
   const llm = activeLLM(deps);
   if (llm) {
     try {
-      const out = BriefCopySchema.parse(await llm.brief(input, signal));
+      const out = BriefCopySchema.parse(await llm.brief(input, signal, meter));
       return { ...out, source: 'ai' };
     } catch (e) {
       logError(deps, 'brief', e);
@@ -259,8 +388,8 @@ export async function brief(
 }
 
 export function handleBrief(request: Request, deps: HandlerDeps): Promise<Response> {
-  return jsonRoute(request, deps, 'brief', BriefRequestSchema, BriefResponseSchema, (b) =>
-    brief(b.input, deps, request.signal),
+  return jsonRoute(request, deps, 'brief', BriefRequestSchema, BriefResponseSchema, (b, meter) =>
+    brief(b.input, deps, request.signal, meter),
   );
 }
 
@@ -294,11 +423,12 @@ export async function alertCopy(
   body: AlertCopyRequest,
   deps: HandlerDeps,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): Promise<AlertCopyResponse> {
   const llm = activeLLM(deps);
   if (llm) {
     try {
-      return { alerts: mergeAlertCopy(body, await llm.alertCopy(body, signal)), source: 'ai' };
+      return { alerts: mergeAlertCopy(body, await llm.alertCopy(body, signal, meter)), source: 'ai' };
     } catch (e) {
       logError(deps, 'alert-copy', e);
     }
@@ -307,8 +437,8 @@ export async function alertCopy(
 }
 
 export function handleAlertCopy(request: Request, deps: HandlerDeps): Promise<Response> {
-  return jsonRoute(request, deps, 'alertCopy', AlertCopyRequestSchema, AlertCopyResponseSchema, (b) =>
-    alertCopy(b, deps, request.signal),
+  return jsonRoute(request, deps, 'alertCopy', AlertCopyRequestSchema, AlertCopyResponseSchema, (b, meter) =>
+    alertCopy(b, deps, request.signal, meter),
   );
 }
 
@@ -341,12 +471,13 @@ export async function* chatEvents(
   body: ChatRequest,
   deps: HandlerDeps,
   signal?: AbortSignal,
+  meter?: UsageMeter,
 ): AsyncGenerator<ChatEvent> {
   const llm = activeLLM(deps);
   if (llm) {
     let emitted = false;
     try {
-      for await (const raw of llm.chat(body, signal)) {
+      for await (const raw of llm.chat(body, signal, meter)) {
         const parsed = ChatEventSchema.safeParse(raw);
         if (!parsed.success || parsed.data.type === 'done') continue;
         const ev = parsed.data;
@@ -369,12 +500,37 @@ export async function* chatEvents(
   yield* mockChatStream(body, { signal });
 }
 
+/**
+ * Wraps the chat stream to record usage once it ends — completed, failed, or cancelled by the client
+ * (the encoder's `cancel` calls `return()`, which runs `finally`). ok = finished on the AI with no error.
+ */
+export async function* meteredChat(
+  source: AsyncIterable<ChatEvent>,
+  onEnd: (ok: boolean) => Promise<void>,
+): AsyncGenerator<ChatEvent> {
+  let ok = false;
+  let failed = false;
+  try {
+    for await (const ev of source) {
+      if (ev.type === 'error') failed = true;
+      if (ev.type === 'done') ok = ev.source === 'ai' && !failed;
+      yield ev;
+    }
+  } finally {
+    await onEnd(ok);
+  }
+}
+
 export async function handleChat(request: Request, deps: HandlerDeps): Promise<Response> {
-  const limited = checkRate(request, deps, 'chat');
-  if (limited) return limited;
+  const admitted = await admit(request, deps, 'chat');
+  if (!admitted.ok) return admitted.response;
   const body = await readBody(request, ChatRequestSchema);
   if (!body.ok) return body.response;
-  const stream = encodeNDJSON<ChatEvent>(chatEvents(body.data, deps, request.signal), {
+  const meter = createUsageMeter();
+  const events = meteredChat(chatEvents(body.data, deps, request.signal, meter), (ok) =>
+    recordCall(deps, admitted.caller, 'chat', meter, ok),
+  );
+  const stream = encodeNDJSON<ChatEvent>(events, {
     onError: () => ({ type: 'error', message: 'The assistant stopped unexpectedly.' }),
   });
   return new Response(stream, {

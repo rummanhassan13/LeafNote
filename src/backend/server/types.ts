@@ -119,8 +119,7 @@ export interface BackendStore {
 }
 
 export type AdminPatchResult =
-  | { ok: true; user: AdminUser }
-  | { ok: false; status: 400 | 403 | 404; error: string; code?: 'forbidden' };
+  { ok: true; user: AdminUser } | { ok: false; status: 400 | 403 | 404; error: string; code?: 'forbidden' };
 
 export interface BackendServer {
   readonly config: BackendConfig;

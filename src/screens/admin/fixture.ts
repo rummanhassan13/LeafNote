@@ -62,7 +62,7 @@ function rng(seed: number) {
 
 const DAY = 86_400_000;
 
-export const FIXTURE_NOW = '2026-12-01T09:30:00.000Z';
+export const FIXTURE_NOW = '2026-11-28T09:30:00.000Z';
 
 export function createAdminFixture(
   opts: { users?: number; days?: number; now?: string; mock?: boolean } = {},
@@ -114,26 +114,33 @@ export function createAdminFixture(
     };
   });
 
-  const daily: AdminDay[] = Array.from({ length: dayCount }, (_, k) => {
-    const date = new Date(nowMs - (dayCount - 1 - k) * DAY);
-    const day = date.toISOString().slice(0, 10);
-    const signups = users.filter((u) => u.createdAt.slice(0, 10) === day).length;
-    const weekend = date.getUTCDay() === 0 || date.getUTCDay() === 6;
-    const growth = 0.55 + (k / dayCount) * 0.6;
-    const aiCalls = Math.round((weekend ? 210 : 140) * growth + rand() * 60);
-    return {
-      day,
-      signups,
-      aiCalls,
-      tokens: aiCalls * pick(1500, 2300),
-      activeUsers: Math.round((weekend ? 26 : 19) * growth + rand() * 5),
-    };
-  });
-
-  const monthStart = now.slice(0, 7);
-  const monthDays = daily.filter((d) => d.day.startsWith(monthStart));
   const aiCallsMonth = users.reduce((s, u) => s + u.aiCallsMonth, 0);
   const tokensMonth = users.reduce((s, u) => s + u.tokensMonth, 0);
+  const tokensPerCall = aiCallsMonth > 0 ? tokensMonth / aiCallsMonth : 1800;
+  const monthStart = now.slice(0, 7);
+
+  // Daily shape: weekends busier, gentle growth; scaled so this month's days add up to the users' calls.
+  const shape = Array.from({ length: dayCount }, (_, k) => {
+    const date = new Date(nowMs - (dayCount - 1 - k) * DAY);
+    const weekend = date.getUTCDay() === 0 || date.getUTCDay() === 6;
+    return { date, weight: (weekend ? 1.45 : 1) * (0.55 + (k / dayCount) * 0.6) * (0.8 + rand() * 0.4) };
+  });
+  const monthWeight = shape
+    .filter((d) => d.date.toISOString().startsWith(monthStart))
+    .reduce((s, d) => s + d.weight, 0);
+  const scale = monthWeight > 0 ? aiCallsMonth / monthWeight : 0;
+
+  const daily: AdminDay[] = shape.map(({ date, weight }) => {
+    const day = date.toISOString().slice(0, 10);
+    const aiCalls = Math.round(weight * scale);
+    return {
+      day,
+      signups: users.filter((u) => u.createdAt.slice(0, 10) === day).length,
+      aiCalls,
+      tokens: Math.round(aiCalls * tokensPerCall * (0.85 + rand() * 0.3)),
+      activeUsers: Math.min(users.length, Math.round(weight * 14 + rand() * 4)),
+    };
+  });
   const weekAgo = nowMs - 7 * DAY;
   const mock = opts.mock ?? false;
 
@@ -144,7 +151,7 @@ export function createAdminFixture(
       newUsers7d: users.filter((u) => new Date(u.createdAt).getTime() >= weekAgo).length,
       activeUsers7d: users.filter((u) => u.lastSeenAt && new Date(u.lastSeenAt).getTime() >= weekAgo).length,
       plants: users.reduce((s, u) => s + u.plants, 0),
-      aiCallsMonth: Math.max(aiCallsMonth, monthDays.reduce((s, d) => s + d.aiCalls, 0)),
+      aiCallsMonth,
       tokensMonth,
     },
     ai: mock
@@ -159,9 +166,27 @@ export function createAdminFixture(
     byModel: mock
       ? [{ provider: 'mock', model: 'mock', calls: aiCallsMonth, tokens: 0, failures: 0 }]
       : [
-          { provider: 'google', model: 'gemini-3.5-flash', calls: 3184, tokens: 5_912_400, failures: 21 },
-          { provider: 'anthropic', model: 'claude-haiku-5-5', calls: 412, tokens: 803_100, failures: 3 },
-          { provider: 'mock', model: 'mock', calls: 57, tokens: 0, failures: 0 },
+          {
+            provider: 'google',
+            model: 'gemini-3.5-flash',
+            calls: Math.round(aiCallsMonth * 0.86),
+            tokens: Math.round(tokensMonth * 0.88),
+            failures: Math.round(aiCallsMonth * 0.006),
+          },
+          {
+            provider: 'anthropic',
+            model: 'claude-haiku-5-5',
+            calls: Math.round(aiCallsMonth * 0.12),
+            tokens: tokensMonth - Math.round(tokensMonth * 0.88),
+            failures: 1,
+          },
+          {
+            provider: 'mock',
+            model: 'mock',
+            calls: aiCallsMonth - Math.round(aiCallsMonth * 0.86) - Math.round(aiCallsMonth * 0.12),
+            tokens: 0,
+            failures: 0,
+          },
         ],
     users,
   };
