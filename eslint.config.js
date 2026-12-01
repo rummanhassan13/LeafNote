@@ -16,7 +16,10 @@ module.exports = defineConfig([
         'error',
         {
           patterns: [
-            { group: ['react', 'react-native', 'react-native/*', 'expo*', '@expo/*'], message: 'src/core must stay platform-agnostic.' },
+            {
+              group: ['react', 'react-native', 'react-native/*', 'expo*', '@expo/*'],
+              message: 'src/core must stay platform-agnostic.',
+            },
           ],
         },
       ],

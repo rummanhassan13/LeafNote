@@ -5,6 +5,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { LightNeed, SoilReading } from '@/core/types';
 
 import { useTheme } from './theme';
+import { svgA11y } from './svgA11y';
 
 /**
  * Custom line illustrations: ~1.5px strokes in ink/moss with soft tint fills.
@@ -35,11 +36,7 @@ function Frame({ vbW, vbH, width, defaultWidth, style, accessibilityLabel, testI
       viewBox={`0 0 ${vbW} ${vbH}`}
       fill="none"
       style={style}
-      accessible={!!accessibilityLabel}
-      accessibilityLabel={accessibilityLabel}
-      role={accessibilityLabel ? 'img' : undefined}
-      accessibilityElementsHidden={!accessibilityLabel}
-      importantForAccessibility={accessibilityLabel ? 'yes' : 'no-hide-descendants'}
+      {...svgA11y(accessibilityLabel)}
       testID={testID}
     >
       {children}

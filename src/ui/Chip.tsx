@@ -173,7 +173,7 @@ export function ChipGroup<T extends string>(props: ChipGroupProps<T>) {
       selected={isSelected(o.value)}
       role={props.mode === 'multi' ? 'checkbox' : 'radio'}
       onPress={() => toggle(o.value)}
-      testID={`chip-${o.value}`}
+      testID={testID ? `${testID}-${o.value}` : `chip-${o.value}`}
     />
   ));
   const groupA11y = {

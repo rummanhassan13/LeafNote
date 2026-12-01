@@ -108,3 +108,23 @@ One line each: decision — reason.
 - `+html.tsx` colours come from `palettes` in `src/ui/tokens.ts` (dark body/theme-color `#121A15`, not `#151A16`) — the HTML background matches the app's own dark paper with no seam.
 - Service worker registered on window load only when `process.env.NODE_ENV === 'production'` (baked in at render), opt-in in dev with `?sw=1`, `?sw=0` unregisters — dev/Metro never gets a caching SW; exports (incl. e2e against `expo serve`) do.
 - SW: navigations network-first → cached page → cached `/`; `/_expo/static`, `/assets` (fonts), `/icons` stale-while-revalidate (hashed); `/api/**` and all cross-origin requests untouched; install also precaches the bundles/fonts linked from `/` — the very first visit works offline. Runtime cache trimmed to 80 entries.
+
+## screens
+
+- Onboarding gate via `Stack.Protected` (`guard={onboarded}` around tabs/plant/add, `!onboarded` around onboarding) — flipping `settings.onboarded` (finish, demo, reset) redirects automatically; no manual redirect effects.
+- Root renders nothing until fonts + `init()` settle (splash held); an init error shows a calm retry screen instead of a blank app.
+- JS tabs (`expo-router/js-tabs`, the non-deprecated import) with a custom `tabBar` — full control of the paper/hairline look; active tab = moss + a short rule (not colour alone); inbox unread count badges Today.
+- Own `DueItem` (src/screens) instead of `DueRow` — DueRow hard-codes `due-watered` testIDs; e2e needs `watered-<plantId>`. Same layout, ripple and haptics.
+- Chat receipts rendered as ChatBubble children (`ChatReceiptRow`) — the built-in receipt block has no `receipt-undo` testID and holds only one receipt per message.
+- One quick-care hook (`useQuickCare`) shared by Today and the plant page: Watered → receipt+Undo → soil sheet → `setSoilReading` → "Got it — next drink Thursday" recomputed from the store; the sheet also offers "Didn't water after all" because a modal sheet covers the floating receipt.
+- Check soil: still wet → `checkSoil(id,'still_wet')`; any other reading → "Give it a drink" with Watered → `water([id], { soilReading })` (no separate check event).
+- Placement quiz auto-advances on tap with Back/Next for edits; skips window questions unless "By a window", AC/heater for open-air plants, pot questions for in-ground; zone step offers existing zones, a free-text new zone and suggestions; an unnamed new zone defaults by setting (Living room/Balcony/Garden/Patio).
+- Add flow is a nested modal stack (`app/add/{index,identify,name,place,reveal}`) sharing an in-memory zustand draft; a refresh mid-flow redirects to step 1. Close = parent stack `goBack()`; generation replaces `place` with `reveal?id=` so Back can't re-submit.
+- Sample photos (`seed:<key>` uri + placeholder base64 + `hint: 'seed:<key>'`) make identification demoable without a camera; real-model servers fall back to the mock for them.
+- Plant photo add and archive/restore go through `useAppStore.getState().run({ patch: { upsertPlants } })` — undoable like every other action.
+- Inbox "mark read" calls `getServices().repo.markInboxRead` directly — the store has no inbox action; the repo subscription updates the store.
+- Settings import: web picks a `.json` file via a transient `<input type=file>`; native pastes JSON into a sheet — no document-picker dependency. Export: web Blob download `leafnote-export-YYYY-MM-DD.json`, native `Share.share({ message })`.
+- Destructive/replacing actions (Load demo, Reset) confirm in a Sheet, not `Alert.alert` — Alert is a no-op on react-native-web.
+- Plants grid: rows of N equal `flex:1` cells (2 / 3 / 4 columns at <680 / <1000 / ≥1000 px) inside a 1120 px max width; other screens keep Screen's 720 px measure.
+- Dates/greeting read the store `clock`, never `new Date()` in render (React Compiler purity lint); city search debounced 320 ms with AbortController.
+- Screen tests render real routes with in-memory repo, offline weather and the mock AI (shared `__tests__/helpers.ts`); `expo-router` is mocked only where a route imports `router`.

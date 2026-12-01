@@ -8,7 +8,7 @@ import { DueItem } from '@/screens/DueItem';
 import { dueStatusLabel, greeting, localHour, longDate, nextDate, reasonFor } from '@/screens/format';
 import { useQuickCare } from '@/screens/QuickCare';
 import { BriefBlock, InboxSheet, SkipRow, UpcomingRow, WeatherBlock } from '@/screens/TodayParts';
-import { getServices, useAppStore, useBrief, useDashboard, useData, useWeather } from '@/state';
+import { useAppStore, useBrief, useDashboard, useData, useWeather } from '@/state';
 import {
   AlertCard,
   AllDone,
@@ -63,7 +63,7 @@ export default function TodayScreen() {
 
   const openInbox = () => {
     setInboxOpen(true);
-    if (unread.length) void getServices().repo.markInboxRead(unread.map((i) => i.id));
+    if (unread.length) void useAppStore.getState().markInboxRead(unread.map((i) => i.id));
   };
 
   const showBell = Platform.OS === 'web' || data.inbox.length > 0;

@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useTheme } from './theme';
+import { svgA11y } from './svgA11y';
 
 /**
  * Leafnote line icons. Drawn on a 24×24 grid with round caps/joins and a
@@ -160,11 +161,7 @@ function IconImpl({ name, size = 24, color, strokeWidth = 1.5, accessibilityLabe
       viewBox="0 0 24 24"
       fill="none"
       style={style}
-      accessible={!!accessibilityLabel}
-      accessibilityLabel={accessibilityLabel}
-      role={accessibilityLabel ? 'img' : undefined}
-      importantForAccessibility={accessibilityLabel ? 'yes' : 'no-hide-descendants'}
-      accessibilityElementsHidden={!accessibilityLabel}
+      {...svgA11y(accessibilityLabel)}
       testID={`icon-${name}`}
     >
       {shapes.map((s, i) =>

@@ -1,6 +1,6 @@
 # Leafnote: build plan
 
-Promise: *the right care for each plant, in its spot, in today's weather.*
+Promise: _the right care for each plant, in its spot, in today's weather._
 
 ## Architecture
 

@@ -90,7 +90,7 @@ export function DueRow({
       onPressIn={handleWateredPressIn}
       onPress={handleWatered}
       accessibilityLabel={`Watered ${nickname}`}
-      testID="due-watered"
+      testID={testID ? `${testID}-watered` : 'due-watered'}
     />
   );
   const check = (
@@ -102,7 +102,7 @@ export function DueRow({
       variant={reminderType === 'check' ? 'primary' : 'secondary'}
       onPress={onCheckSoil}
       accessibilityLabel={`Check soil for ${nickname}`}
-      testID="due-check"
+      testID={testID ? `${testID}-check` : 'due-check'}
     />
   );
   const snooze = (
@@ -115,7 +115,7 @@ export function DueRow({
       haptic="tick"
       onPress={onSnooze}
       accessibilityLabel={`Snooze ${nickname}`}
-      testID="due-snooze"
+      testID={testID ? `${testID}-snooze` : 'due-snooze'}
     />
   );
 

@@ -74,6 +74,7 @@ export interface AppState {
   movePlant(input: { plantId: Id; toZoneId?: Id; toZoneName?: string }): Promise<OperationResult | null>;
   applyProposedAction(action: ProposedAction): Promise<OperationResult | null>;
   dismissAlert(id: Id): Promise<void>;
+  markInboxRead(ids: Id[]): Promise<void>;
 
   persistRainCredits(events: CareEvent[]): Promise<void>;
 
@@ -219,6 +220,12 @@ export const useAppStore = create<AppState>((set, get) => {
       const data = await repo().snapshot();
       const op = proposedActionOp(data, action, now());
       return op ? get().run(op) : null;
+    },
+
+    async markInboxRead(ids) {
+      if (!ids.length) return;
+      await repo().markInboxRead(ids);
+      await sync();
     },
 
     async dismissAlert(id) {
