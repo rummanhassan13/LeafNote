@@ -347,6 +347,20 @@ There is no `eas.json` yet, and `expo-dev-client` is not installed. A minimal st
 Then `eas build --platform ios --profile production` (or `android`) and `eas submit`. Set real bundle ids first,
 and make sure the API is deployed, otherwise release builds run on the mock.
 
+### Vercel
+
+`vercel.json` and `api/index.ts` are included (Expo's Vercel adapter, `expo-server/adapter/vercel`). Vercel runs
+`expo export -p web`, serves `dist/client` (bundles, icons, `manifest.json`, `sw.js`) as static files and sends
+every other request (pages and `/api/*`) to one serverless function built from `dist/server`.
+
+1. Import the GitHub repo in Vercel (framework preset: **Other**; leave build/output settings to `vercel.json`).
+2. Optional, for a real AI provider: add `AI_PROVIDER`, the matching key (e.g. `GOOGLE_GENERATIVE_AI_API_KEY`)
+   and `AI_MODEL` under Project → Settings → Environment Variables. With none set, the deployment uses the mock.
+3. Deploy. Check `https://<your-app>.vercel.app/api/health`: it reports the active provider.
+4. For native release builds, set `EXPO_PUBLIC_API_URL=https://<your-app>.vercel.app` when building.
+
+Or from the CLI: `npx vercel build && npx vercel deploy --prebuilt`.
+
 ## More
 
 - [docs/PHASE2.md](docs/PHASE2.md): accounts, Supabase, server-side daily run, Expo and web push, sharing.
