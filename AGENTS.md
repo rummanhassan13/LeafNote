@@ -74,7 +74,7 @@ Import alias: `@/*` → `src/*`, `@/assets/*` → `assets/*`.
 - **Determinism:** pass `now` explicitly. Screens read the store `clock`, not `new Date()` in render (React
   Compiler purity lint). Alert ids are `type:zoneId:date`.
 - **API base URL:** web uses same-origin `/api/*`; native uses `EXPO_PUBLIC_API_URL`, else the Metro host, else
-  the mock (`src/ai/fetch.ts`). The expo-router `origin` setting is not read by the AI client.
+  the expo-router `origin` plugin value (`extra.router.origin`), else the mock (`src/ai/fetch.ts`).
 
 ## Testing
 

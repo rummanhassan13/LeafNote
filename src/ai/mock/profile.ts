@@ -6,9 +6,8 @@ import {
   type ProfileAIOutput,
   type ProfileRequest,
 } from '../schemas';
-import { spotName } from './alertCopy';
 import { findSpecies, GENERIC_SPECIES, seasonMonthsFor, type SpeciesFixture } from './species';
-import { article, describeSpot, directionLabel, MATERIAL_LABEL, SUN_LABEL } from './util';
+import { article, describeSpot, directionLabel, MATERIAL_LABEL, spotName, SUN_LABEL } from './util';
 
 const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 const LEVELS: Level[] = ['low', 'medium', 'high'];

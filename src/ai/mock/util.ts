@@ -89,17 +89,17 @@ export function describeSpot(p: Placement, zoneName: string): string {
         : p.window.distance === 'within_1m'
           ? `within a metre of ${win}`
           : `across the room from ${win}`;
-    return `${where} in the ${zoneName}`;
+    return `${where} in the ${spotName(zoneName)}`;
   }
   switch (p.setting) {
     case 'balcony':
-      return `on the ${zoneName}`;
+      return `on the ${spotName(zoneName)}`;
     case 'outdoor_ground':
       return `in the ground (${zoneName})`;
     case 'outdoor_pot':
       return `in a pot outdoors (${zoneName})`;
     default:
-      return `in the ${zoneName}`;
+      return `in the ${spotName(zoneName)}`;
   }
 }
 
@@ -118,4 +118,11 @@ export function agoText(days: number): string {
 
 export function formatTemp(c: number, units: 'C' | 'F'): string {
   return units === 'F' ? `${Math.round((c * 9) / 5 + 32)}°F` : `${Math.round(c)}°C`;
+}
+
+/** Lowercase a zone name for use mid-sentence unless it looks like a proper name ("Grandma's room", "Kitchen B"). */
+export function spotName(zone: string): string {
+  const name = zone.trim();
+  const plain = !name.includes("'") && !name.includes('’') && name.slice(1) === name.slice(1).toLowerCase();
+  return plain ? name.toLowerCase() : name;
 }

@@ -272,25 +272,27 @@ Alert ids are deterministic (`type:zone:date`), so recomputing never duplicates 
 
 ```bash
 npm run check        # typecheck + lint + unit tests
-npm run test:e2e     # end-to-end (first run: npx playwright install chromium)
+npm run test:e2e     # end-to-end (first run on a new machine: npx playwright install chromium)
 ```
 
-**Unit and component tests (Jest, `jest-expo`):** 620 tests in 47 suites, all passing.
+**Unit and component tests (Jest, `jest-expo`):** 666 tests in 50 suites, all passing.
 
-| Area                | Suites | Tests | Covers                                                                                        |
-| ------------------- | -----: | ----: | --------------------------------------------------------------------------------------------- |
-| `src/core`          |     16 |   249 | schedule, learned factor, weather factor, rain, alerts, brief, mood, seasons, dashboard       |
-| `src/weather`       |      6 |   103 | Open-Meteo parsing against recorded responses, cache and TTL, fallbacks, scenarios, geocoding |
-| `src/ui`            |     11 |   115 | components, theme, WCAG contrast of every colour pair in both themes                          |
-| `src/ai`            |      4 |    88 | schemas, provider config, handlers, mock provider, client fallback, chat stream               |
-| `src/notifications` |      3 |    27 | planner, response handling, native/web API parity                                             |
-| `src/data`          |      3 |    26 | local repo, undo patches, demo seed across seasons and DST                                    |
-| `src/screens`       |      3 |     7 | real routes rendered with in-memory repo: Today, placement quiz, Assistant                    |
-| `src/state`         |      1 |     5 | store actions and undo                                                                        |
+| Area                | Suites | Tests | Covers                                                                                            |
+| ------------------- | -----: | ----: | ------------------------------------------------------------------------------------------------- |
+| `src/core`          |     16 |   258 | schedule, learned factor, weather factor, rain, alerts, brief, mood, seasons, dashboard           |
+| `src/ui`            |     11 |   115 | components, theme, WCAG contrast of every colour pair in both themes                              |
+| `src/weather`       |      6 |   104 | Open-Meteo parsing against recorded responses, cache and TTL, fallbacks, scenarios, geocoding     |
+| `src/ai`            |      5 |    91 | schemas, prompts, provider config, handlers, mock provider, client fallback, chat stream          |
+| `src/data`          |      5 |    57 | local repo, undo patches, import validation, demo seed across seasons/DST, every weather scenario |
+| `src/notifications` |      3 |    27 | planner, response handling, native/web API parity                                                 |
+| `src/screens`       |      3 |     7 | real routes rendered with in-memory repo: Today, placement quiz, Assistant                        |
+| `src/state`         |      1 |     7 | store actions, undo, soil feedback, chat actions, brief freshness                                 |
 
 **End-to-end (Playwright):** `npm run test:e2e` runs `expo export -p web`, serves `dist/` with `expo serve`
 (including the API routes, with `AI_PROVIDER=mock`) and runs the specs in `e2e/` at phone size (390×844), with a
-desktop (1280×800) smoke pass. Set `E2E_SKIP_EXPORT=1` to reuse an existing `dist/`. Service workers are blocked
+desktop (1280×800) smoke pass: 33 tests in 9 specs (smoke, add-plant, care, scenarios, assistant, pwa,
+onboarding, plant, data), about 50 s including the export, with Open-Meteo answered from recorded fixtures and
+the browser clock pinned. Any browser console error fails a test. Set `E2E_SKIP_EXPORT=1` to reuse an existing `dist/`. Service workers are blocked
 during e2e so every run hits the fresh build.
 
 ## Deploying
