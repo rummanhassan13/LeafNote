@@ -10,7 +10,7 @@
  * Bump VERSION when this file's caching rules change; old caches are dropped
  * on activate.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `leafnote-shell-${VERSION}`;
 const RUNTIME_CACHE = `leafnote-runtime-${VERSION}`;
 const RUNTIME_MAX_ENTRIES = 120;

@@ -256,3 +256,4 @@ One line each: decision — reason.
 - Concurrent edits are last-write-wins on the whole row (one owner edits; no optimistic locking).
 - ADMIN_EMAILS admin rights require a confirmed email (Supabase `email_confirmed_at`, looked up only for listed addresses and cached with the token): otherwise anyone could sign up with the owner's address first while email confirmation is off. `profiles.is_admin` admins are unaffected.
 - Vercel build keeps the Metro transform cache in `node_modules/.cache/metro` (`EXPO_METRO_CACHE_OUTPUT_DIR`), which Vercel's build cache preserves: cold export ≈140 s on 2 cores, cached ≈10 s. Its default location (OS temp dir) is discarded after every build.
+- Brand mark: three leaves (sage, cream, clay) on forest green #2F4A35 ("pattay" = leaves), chosen by the owner from four directions; all bitmaps + the 1200×630 share card come from `scripts/generate-icons.mjs`.
